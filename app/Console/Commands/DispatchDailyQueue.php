@@ -45,7 +45,7 @@ class DispatchDailyQueue extends Command
         if ($this->option('sync'))
         {
             $this->info('[Síncrono] Iniciando ejecución secuencial de jobs diarios...');
-            
+
             $this->line('-> Actualizando metricas del personal');
             dispatch_sync(new Store_data_chats_personal());
 
@@ -65,11 +65,11 @@ class DispatchDailyQueue extends Command
 
         $this->info('[Cola] Encolando cadena de jobs diarios (Bus::chain)...');
 
-        Bus::chain([           
+        Bus::chain([
             new GeneralDailyTasksJob(),
             new Store_data_chats_personal(),
-            new ProcessDataProfit(),            
-            new ProcessAsistenciaExpedientesJob()            
+            new ProcessDataProfit(),
+            new ProcessAsistenciaExpedientesJob()
         ])->dispatch();
 
         $this->info('[Cola] Cadena de jobs encolada exitosamente. Se procesará por el queue worker.');

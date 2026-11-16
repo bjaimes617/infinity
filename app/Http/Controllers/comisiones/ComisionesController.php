@@ -81,9 +81,12 @@ class ComisionesController extends Controller
 
         $nivel = PoliceEstructure::VerifiedNivelPermissions($user);
 
-        if ($nivel) {
+        if ($nivel)
+        {
             $areas = PoliceEstructure::VerifiedGerenciasPermissions($nivel, $user);
-        } else {
+        }
+        else
+        {
             return abort(403, "No cuenta con los Nivel necesario para acceder a estos recursos.");
         }
 
@@ -103,19 +106,23 @@ class ComisionesController extends Controller
         // Usamos el día REAL de hoy para validar autorización,
         // independientemente del mes seleccionado en el selector.
         $actual = Carbon::now();
-        switch ($tipo_periodo) {
+        switch ($tipo_periodo)
+        {
             case "Semanal":
-                if ((isset($request->skill) || $user->hasPermission('comisiones.cargar.demoradas'))) {
+                if ((isset($request->skill) || $user->hasPermission('comisiones.cargar.demoradas')))
+                {
                     $skill = SkillModels::find($request->skill);
                     $autorizados = json_decode($skill->dias);
                     $diaActual = $actual->copy()->dayName;
-                    if ($autorizados === null || array_search($diaActual, $autorizados, true) === false) {
+                    if ($autorizados === null || array_search($diaActual, $autorizados, true) === false)
+                    {
                         return json_encode(abort(500, "El Skill no esta autorizado a cargar Hoy " . $diaActual . " o no Esta habilitado para cargar."));
                     }
                 }
                 //DETERMINAMOS EN QUE SEMANA ESTAMOS DEL MES EN CURSO
                 $semanaencurso = $actual->copy()->weekOfMonth;
-                switch ($semanaencurso) {
+                switch ($semanaencurso)
+                {
                     case 1:
                         $minDate = $fechaActual->copy()->subMonth($intMeses)->format('m/Y');
                         $maxDate = $fechaActual->copy()->format('m/Y');
@@ -135,21 +142,28 @@ class ComisionesController extends Controller
                 $start = date('w', mktime(0, 0, 0, $month, 1, $year));  //1st day of month: 0 - 6 (Sun - Sat)
                 $last = 8 - $start;      //get last day date (Sat) of first week
                 $noweeks = ceil((($end - ($last + 1)) / 7) + 1);  //total no. weeks in month
-                $output = [];      //initialize string		
+                $output = [];      //initialize string
                 $monthlabel = str_pad($month, 2, '0', STR_PAD_LEFT);
 
-                for ($x = 1; $x < $noweeks + 1; $x++) {
-                    if ($x == 1) {
+                for ($x = 1; $x < $noweeks + 1; $x++)
+                {
+                    if ($x == 1)
+                    {
                         $startdate = "01-$monthlabel-$year";
                         $day = $last - 6;
-                    } else {
+                    }
+                    else
+                    {
                         $day = $last + 1 + (($x - 2) * 7);
                         $day = str_pad($day, 2, '0', STR_PAD_LEFT);
                         $startdate = "$day-$monthlabel-$year";
                     }
-                    if ($x == $noweeks) {
+                    if ($x == $noweeks)
+                    {
                         $enddate = "$end-$monthlabel-$year";
-                    } else {
+                    }
+                    else
+                    {
                         $dayend = $day + 6;
                         $dayend = str_pad($dayend, 2, '0', STR_PAD_LEFT);
                         $enddate = "$dayend-$monthlabel-$year";
@@ -163,10 +177,12 @@ class ComisionesController extends Controller
                 break;
             case "Quincenal": //SI EL TIPO DE PERIODO QUE VIENE ES QUINCENAL
                 $rangos = SkillRangoQuincenal::where('skill_id', $request->skill)->first();
-                $diaDelMes = $fechaActual->day; // Obtiene el día del mes  
+                $diaDelMes = $fechaActual->day; // Obtiene el día del mes
 
-                if (($rangos->desde1 == $rangos->desde2 && $rangos->hasta1 == $rangos->hasta2) || $user->hasPermission('comisiones.cargar.demoradas') == true) {
-                    if ($diaDelMes >= $rangos->desde1 && $diaDelMes <= $rangos->hasta1 || $user->hasPermission('comisiones.cargar.demoradas') == true) {
+                if (($rangos->desde1 == $rangos->desde2 && $rangos->hasta1 == $rangos->hasta2) || $user->hasPermission('comisiones.cargar.demoradas') == true)
+                {
+                    if ($diaDelMes >= $rangos->desde1 && $diaDelMes <= $rangos->hasta1 || $user->hasPermission('comisiones.cargar.demoradas') == true)
+                    {
                         //mostrara ambos cortes
                         $quicena_en_curso = 3; // Primera quincena
                         $minDate = $fechaActual->copy()->subMonth($intMeses)->format('m/Y');
@@ -175,35 +191,50 @@ class ComisionesController extends Controller
                         $opcion_corte_show = ["1" => "1ra. Quincena", "2" => "2da. Quincena"];
 
                         return [$minDate, $maxDate, $opcion_corte_show, $quicena_en_curso, null, null, null];
-                    } else {
+                    }
+                    else
+                    {
                         return json_encode(abort(500, "No se encuentra dentro del rango permitido de carga"));
                     }
-                } else if ($diaDelMes >= $rangos->desde1 && $diaDelMes <= $rangos->hasta1) {
+                }
+                else if ($diaDelMes >= $rangos->desde1 && $diaDelMes <= $rangos->hasta1)
+                {
                     $quicena_en_curso = 2; // Segunda quincena
                     //DE LO CONTRARIO MOSTRAMOS SOLO EL MES ACTUAL
                     $minDate = $fechaActual->copy()->subMonth($intMeses)->format('m/Y');
                     $maxDate = Carbon::now()->format('m/Y');
                     //MOSTRAMOS PRIMERA QUINCENA EN EL SELECTOR DE CORTES si el mes en curso es igual al mes recibido
                     //entonces solo mostramos un corte, en caso de que el mes sea diferente al en curso mostramos ambas opciones
-                    if ($maxDate === $fechaActual->copy()->format('m/Y')) {
+                    if ($maxDate === $fechaActual->copy()->format('m/Y'))
+                    {
                         $opcion_corte_show = ["1" => "1ra. Quincena"];
-                    } else {
-                        $opcion_corte_show = ["1" => "1ra. Quincena", "2" => "2da. Quincena"];
+                    }
+                    else
+                    {
+                        //$opcion_corte_show = ["1" => "1ra. Quincena", "2" => "2da. Quincena"];
+                        $opcion_corte_show = ["1" => "1ra. Quincena"];
                     }
                     return [$minDate, $maxDate, $opcion_corte_show, $quicena_en_curso, null, null, null];
-                } else if (($diaDelMes >= $rangos->desde2 && $diaDelMes <= $rangos->hasta2) || $user->hasPermission('comisiones.cargar.demoradas') == true) {
-
+                }
+                else if (($diaDelMes >= $rangos->desde2 && $diaDelMes <= $rangos->hasta2) || $user->hasPermission('comisiones.cargar.demoradas') == true)
+                {
                     $quicena_en_curso = 1; // Primera quincena
                     $minDate = $fechaActual->copy()->subMonth($intMeses)->format('m/Y');
                     $maxDate = Carbon::now()->format('m/Y');
-                    if ($maxDate === $fechaActual->copy()->format('m/Y')) {
+                    if ($maxDate === $fechaActual->copy()->format('m/Y'))
+                    {
                         $opcion_corte_show = ["2" => "2da. Quincena"];
-                    } else {
-                        $opcion_corte_show = ["1" => "1ra. Quincena", "2" => "2da. Quincena"];
+                    }
+                    else
+                    {
+                        //$opcion_corte_show = ["1" => "1ra. Quincena", "2" => "2da. Quincena"];
+                        $opcion_corte_show = ["2" => "2da. Quincena"];
                     }
 
                     return [$minDate, $maxDate, $opcion_corte_show, $quicena_en_curso, null, null, null];
-                } else {
+                }
+                else
+                {
                     return json_encode(abort(500, "No se encuentra dentro del rango permitido de carga"));
                 }
                 break;
@@ -224,11 +255,14 @@ class ComisionesController extends Controller
             \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) :
             \Auth::user();
 
-        if (SkillModels::select('tipo_periodo')->where('id', $request->skill)->exists()) {
+        if (SkillModels::select('tipo_periodo')->where('id', $request->skill)->exists())
+        {
             $tipo_periodo_sql = SkillModels::select('tipo_periodo', 'type_format_uploads')->where('id', $request->skill)->first();
             $tipo_periodo = $tipo_periodo_sql->tipo_periodo;
             $tipo_formatos = json_decode($tipo_periodo_sql->type_format_uploads);
-        } else {
+        }
+        else
+        {
             $tipo_periodo = "";
             $tipo_formatos = "";
         }
@@ -357,7 +391,7 @@ class ComisionesController extends Controller
     ///procesamiento de los XLS
     public function store(Request $request)
     {
-        // Cargar el archivo Excel      
+        // Cargar el archivo Excel
         $spreadsheet = IOFactory::load($request->file('archivo')->getRealPath());
         // Obtener la primera hoja de cálculo
         $worksheet = $spreadsheet->getActiveSheet();
@@ -365,9 +399,12 @@ class ComisionesController extends Controller
         $totalRows = $worksheet->getHighestRow(); // Esto devuelve el número total de filas
 
         $headings = (new HeadingRowImport)->toArray($request->file('archivo'));
-        if (in_array("altas", $headings[0][0])) {
+        if (in_array("altas", $headings[0][0]))
+        {
             $typeImport = "B";
-        } else {
+        }
+        else
+        {
             $typeImport = "A";
         }
 
@@ -381,7 +418,8 @@ class ComisionesController extends Controller
 
         $habilidad = SkillModels::where('id', $request->skill)->first();
         $formato_autorizado = json_decode($habilidad->type_format_uploads, true);
-        if (!in_array($typeImport, $formato_autorizado)) {
+        if (!in_array($typeImport, $formato_autorizado))
+        {
             return back()->with('error', "El formato del archivo no es el correcto para este Skill.");
         }
 
@@ -389,9 +427,11 @@ class ComisionesController extends Controller
 
         $tipoperiodo = $habilidad->tipo_periodo;
 
-        switch ($habilidad->tipo_periodo) {
+        switch ($habilidad->tipo_periodo)
+        {
             case "Quincenal":
-                switch ($request->periodo) {
+                switch ($request->periodo)
+                {
                     case 1:
                         $periodo = "1era Quincena";
                         break;
@@ -401,7 +441,8 @@ class ComisionesController extends Controller
                 }
                 break;
             case "Semanal":
-                switch ($request->periodo) {
+                switch ($request->periodo)
+                {
                     case 1:
                         $periodo = "Semana 1";
                         break;
@@ -421,8 +462,10 @@ class ComisionesController extends Controller
                 break;
             case "Mixto":
                 $tipoperiodo = $request->tipo_periodo;
-                if ($request->tipo_periodo == "Quincenal") {
-                    switch ($request->periodo) {
+                if ($request->tipo_periodo == "Quincenal")
+                {
+                    switch ($request->periodo)
+                    {
                         case 1:
                             $periodo = "1era Quincena";
                             break;
@@ -430,8 +473,11 @@ class ComisionesController extends Controller
                             $periodo = "2da Quincena";
                             break;
                     }
-                } else {
-                    switch ($request->periodo) {
+                }
+                else
+                {
+                    switch ($request->periodo)
+                    {
                         case 1:
                             $periodo = "Semana 1";
                             break;
@@ -465,7 +511,7 @@ class ComisionesController extends Controller
         $lote->lotebanco_id = null;
         $lote->formato = $typeImport;
 
-        //COLOCAMOS UN IDENTIFICADOR AL ARCHIVO Y LUEGO LO ALMACENAMOS EN EL SERVIDOR 
+        //COLOCAMOS UN IDENTIFICADOR AL ARCHIVO Y LUEGO LO ALMACENAMOS EN EL SERVIDOR
         $gerencia = AreatrabajoModel::select('nombre_campana', 'abrev')->where('id', $request->area_trabajo)->first();
         $nombre_gerencia = $gerencia->nombre_campana;
         $abrev = $gerencia->abrev;
@@ -497,28 +543,41 @@ class ComisionesController extends Controller
         ];
 
         //SI ES PORTABILIDAD CONCENTRA COMPROBAMOS LOS HEADINGS DEL ARCHIVO SELECCIONADO
-        try {
-            if ($typeImport == "A") { //quincenal
+        try
+        {
+            if ($typeImport == "A")
+            { //quincenal
                 Excel::import(new ComisionesQuincenalesImport($valores), request()->file('archivo'));
-            } else { //semanal                       
+            }
+            else
+            { //semanal
                 Excel::import(new ComisionesSemanalesImport($valores), request()->file('archivo'));
             }
             return back();
-        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) { //retorno de las reglas de validacion
-            if (LoteModel::where('id', $lote->id)->exists()) {
+        }
+        catch (\Maatwebsite\Excel\Validators\ValidationException $e)
+        { //retorno de las reglas de validacion
+            if (LoteModel::where('id', $lote->id)->exists())
+            {
                 LoteModel::where('id', $lote->id)->first()->delete();
             }
             Storage::disk('comisiones')->delete($fileName);
             return back()->withErrors($e->failures());
-        } catch (\App\Exceptions\ValidateAditionals $e) { //catch de validaciones adicionales del archivo
-            if (LoteModel::where('id', $lote->id)->exists()) {
+        }
+        catch (\App\Exceptions\ValidateAditionals $e)
+        { //catch de validaciones adicionales del archivo
+            if (LoteModel::where('id', $lote->id)->exists())
+            {
                 LoteModel::where('id', $lote->id)->first()->delete();
             }
             Storage::disk('comisiones')->delete($fileName);
             // Errores de tus validaciones personalizadas
             return redirect()->back()->withErrors($e->getErrors());
-        } catch (\Exception $t) { //errornes comunes
-            if (LoteModel::where('id', $lote->id)->exists()) {
+        }
+        catch (\Exception $t)
+        { //errornes comunes
+            if (LoteModel::where('id', $lote->id)->exists())
+            {
                 LoteModel::where('id', $lote->id)->first()->delete();
             }
             Storage::disk('comisiones')->delete($fileName);
@@ -546,9 +605,12 @@ class ComisionesController extends Controller
         //MANDAMOS LOS LOTES CON EL ESTATUS SELECCIONADO A LA VISTA
         $sql = LoteModel::where('anio', $anio)->where('mes', $mes)->where('estatus', $request->estatus);
 
-        if (!empty($request->tipoperiodo)) {
+        if (!empty($request->tipoperiodo))
+        {
             $lotes = $sql->where('tipo_periodo', $request->tipoperiodo)->get();
-        } else {
+        }
+        else
+        {
             $lotes = $sql->get();
         }
 
@@ -559,7 +621,8 @@ class ComisionesController extends Controller
         $row = array();
         $data = array();
 
-        foreach ($lotes as $lots) {
+        foreach ($lotes as $lots)
+        {
             $row["id"] = $lots->id;
             $row["check"] = '<div class="custom-control custom-checkbox">
             <input class="custom-control-input check" name="comisiones[]" type="checkbox" id="comisiones' . $lots->id . '" value="' . $lots->id . '">
@@ -571,26 +634,29 @@ class ComisionesController extends Controller
             $row["tipo_periodo"] = $lots->tipo_periodo;
             $row["fecha"] = trans('meses.' . $lots->mes) . " " . $lots->anio;
 
-            $btnview = '<a type="button" id="view' . $lots->id . '" href="' . route('com.auditoria.view', $lots->id) . '"                      
+            $btnview = '<a type="button" id="view' . $lots->id . '" href="' . route('com.auditoria.view', $lots->id) . '"
                 class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="top" title="Ver Lote">
                 <i class="fa fa-download"></i></a>';
 
             $acciontext = "'delete'";
-            $btndelete = '<button type="button" id="delete' . $lots->id . '" data-href="' . route('lote.destroy', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');" 
+            $btndelete = '<button type="button" id="delete' . $lots->id . '" data-href="' . route('lote.destroy', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');"
                         class="btn btn-danger btn-sm" data-toggle="tooltip" data-placement="top" title="Eliminar Lote">
                         <i class="fa fa-times"></i>
                     </button>';
 
             $acciontext = "'restore'";
-            $btnrestore = '<button type="button" ' . $block . ' id="restore' . $lots->id . '" data-href="' . route('lote.reverse', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');" 
+            $btnrestore = '<button type="button" ' . $block . ' id="restore' . $lots->id . '" data-href="' . route('lote.reverse', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');"
                         class="btn btn-warning btn-sm" data-toggle="tooltip" data-placement="top" title="Revertir estatus del Lote">
                        <i class="fa fa-undo"></i>
                     </button>';
 
-            if ($display) {
+            if ($display)
+            {
                 /// true para ocultar todos los botones cuando esta pagado
                 $btngroup = '<div class="btn-group">' . $btnview . '</div>';
-            } else {
+            }
+            else
+            {
                 $btngroup = '<div class="btn-group">' . $btnview . $btnrestore . $btndelete . '</div>';
             }
 
@@ -619,13 +685,19 @@ class ComisionesController extends Controller
 
         $formato = $formato_sql->formato;
         //SI NO ES BAIT COMPROBAMOS EL FORMATO PROCESADO
-        if ($formato_sql->campana_id != 61) {
-            if ($formato == "A") {
+        if ($formato_sql->campana_id != 61)
+        {
+            if ($formato == "A")
+            {
                 return Excel::download(new AuditoriaExport($auditoria), 'Auditoria ' . $nombre_auditoria . '.xlsx');
-            } else {
+            }
+            else
+            {
                 return Excel::download(new AuditoriaSemanalExport($auditoria), 'Auditoria ' . $nombre_auditoria . '.xlsx');
             }
-        } else {
+        }
+        else
+        {
             //SI ES BAIT LLAMAMOS SU EXPORT RESPECTIVO
             return Excel::download(new AuditoriaBaitExport($auditoria), 'Auditoria ' . $nombre_auditoria . '.xlsx');
         }
@@ -653,9 +725,11 @@ class ComisionesController extends Controller
     public function auditoriaProcess(Request $request)
     {
 
-        try {
+        try
+        {
             //RECORREMOS TODOS LOS LOTES SELECCIONADOS POR ID
-            foreach ($request->comisiones as $id) {
+            foreach ($request->comisiones as $id)
+            {
                 //ACTUALIZAMOS EL ESTATUS DE LOS LOTES A AUDITADOS
                 $estatus_lote = LoteModel::where('id', $id)->first();
                 $estatus_lote->estatus = "AUDITADO";
@@ -666,7 +740,9 @@ class ComisionesController extends Controller
             }
             \Session::flash('success', "Lote de pagos Seleccionados auditados Exitosamente.");
             return back();
-        } catch (\Exception $e) {
+        }
+        catch (\Exception $e)
+        {
             \Session::flash('error', "Error auditando pagos, " . $e->getMessage());
             return back();
         }
@@ -694,7 +770,8 @@ class ComisionesController extends Controller
         $row = array();
         $data = array();
 
-        foreach ($lotes as $lots) {
+        foreach ($lotes as $lots)
+        {
             $row["id"] = $lots->id;
             $row["check"] = '<div class="custom-control custom-checkbox">
             <input class="custom-control-input check" name="comisiones[]" type="checkbox" id="comisiones' . $lots->id . '" value="' . $lots->id . '">
@@ -730,9 +807,11 @@ class ComisionesController extends Controller
 
         $id_loteb = $com_lote_banco->id;
 
-        try {
+        try
+        {
             //RECORREMOS TODOS LOS LOTES SELECCIONADOS POR ID
-            foreach ($request->comisiones as $id) {
+            foreach ($request->comisiones as $id)
+            {
                 //ASIGNAMOS EL LOTE BANCO ID A LOS LOTES ANTERIORES SELECCIONADOS
                 $up_lote = LoteModel::where('id', $id)->first();
                 $up_lote->lotebanco_id = $id_loteb;
@@ -741,17 +820,21 @@ class ComisionesController extends Controller
                 //LUEGO BUSCAMOS TODOS LOS DATOS DEL LOTE PARA PROCESARLOS INDIPENDIENTEMENTE QUE SE REPITAN
 
                 $operaciones = OperacionesComisiones::where('lote_id', $id)->get();
-                foreach ($operaciones as $lote) {
+                foreach ($operaciones as $lote)
+                {
                     $search_array = $trabajadorNuevo;
                     $tasa_usd = floatval(str_replace(",", ".", $bs_tasa));
                     //SI EXISTE EL TRABAJADOR EN EL SIGUIENTE LOTE SUMAMOS SU MONTO RESPECTIVO DE LO CONTRARIO INSERTAMOS EL NUEVO TRABAJADOR EN EL ARRAY
 
-                    if (array_key_exists($lote->personal_id, $search_array)) {
+                    if (array_key_exists($lote->personal_id, $search_array))
+                    {
 
                         $lote_total_usd = floatval(str_replace(",", ".", $lote->total_usd));
                         $trabajadorNuevo[$lote->personal_id]['usd'] = $trabajadorNuevo[$lote->personal_id]['usd'] + $lote_total_usd;
                         $trabajadorNuevo[$lote->personal_id]['total_pagar'] = $trabajadorNuevo[$lote->personal_id]['usd'] * $tasa_usd;
-                    } else {
+                    }
+                    else
+                    {
                         $lote_total_usd = floatval(str_replace(",", ".", $lote->total_usd));
                         $totales = floatval($lote_total_usd) * floatval($tasa_usd);
 
@@ -773,7 +856,7 @@ class ComisionesController extends Controller
                     }
                 }
 
-                //ACTUALIZAMOS EL ESTATUS DE LOS LOTES 
+                //ACTUALIZAMOS EL ESTATUS DE LOS LOTES
 
                 $estatus_lote = LoteModel::where('id', $id)->first();
                 $estatus_lote->estatus = "EN PROCESO";
@@ -790,7 +873,8 @@ class ComisionesController extends Controller
 
             //INSERTAMOS LOS DATOS EN LA TABLA DEL BANCO
 
-            foreach ($trabajadorNuevo as $key => $comision) {
+            foreach ($trabajadorNuevo as $key => $comision)
+            {
 
                 $banco = new BancoModel();
                 $banco->personal_id = $comision['personal_id'];
@@ -811,7 +895,9 @@ class ComisionesController extends Controller
 
             \Session::flash('success', "Cosolidado Bancario Generado Exitosamente.");
             return back();
-        } catch (\Exception $e) {
+        }
+        catch (\Exception $e)
+        {
             \Session::flash('error', "Error procesando pagos, " . $e->getMessage());
             return back();
         }
@@ -839,7 +925,8 @@ class ComisionesController extends Controller
         $row = array();
         $data = array();
         $display = empty($lotes) ? true : false;
-        foreach ($lotes as $lots) {
+        foreach ($lotes as $lots)
+        {
             $row["id"] = $lots->id;
             $row["check"] = '<div class="custom-control custom-checkbox">
             <input class="custom-control-input check" name="consolidado[]" type="checkbox" id="consolidado' . $lots->id . '" value="' . $lots->id . '">
@@ -848,12 +935,12 @@ class ComisionesController extends Controller
             $row["estatus"] = $lots->estatus;
             $row["fecha"] = trans('meses.' . $lots->mes) . " " . $lots->anio;
 
-            $btnview = '<a type="button" id="view' . $lots->id . '" href="' . route('comisiones.bank.export', $lots->id) . '"                      
+            $btnview = '<a type="button" id="view' . $lots->id . '" href="' . route('comisiones.bank.export', $lots->id) . '"
                 class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="top" title="Ver Lote">
                 <i class="fa fa-download"></i></a>';
 
             $acciontext = "'deleteBancos'";
-            $btndelete = '<button type="button" id="delete' . $lots->id . '" data-href="' . route('lotebanco.destroy', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');" 
+            $btndelete = '<button type="button" id="delete' . $lots->id . '" data-href="' . route('lotebanco.destroy', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');"
                         class="btn btn-danger btn-sm" data-toggle="tooltip" data-placement="top" title="Eliminar Consolidado">
                         <i class="fa fa-times"></i>
                     </button>';
@@ -886,9 +973,11 @@ class ComisionesController extends Controller
     public function changingConsolidadoPay(Request $request)
     {
 
-        try {
+        try
+        {
             //RECORREMOS TODOS LOS LOTES EN PROCESO DE PAGO SELECCIONADOS POR ID
-            foreach ($request->consolidado as $id) {
+            foreach ($request->consolidado as $id)
+            {
                 //ACTUALIZAMOS EL ESTATUS DE LOS LOTE BANCO A PAGADO
                 $estatus_lote_banco = LoteBancoModel::where('id', $id)->first();
                 $estatus_lote_banco->estatus    = "PAGADO";
@@ -912,7 +1001,9 @@ class ComisionesController extends Controller
             }
             \Session::flash('success', "Lotes de comisiones pagados exitosamente");
             return back();
-        } catch (\Exception $e) {
+        }
+        catch (\Exception $e)
+        {
             \Session::flash('error', "Error al procesar, " . $e->getMessage());
             return back();
         }
@@ -934,7 +1025,8 @@ class ComisionesController extends Controller
         $data = array();
         $display = empty($lotes) ? true : false;
 
-        foreach ($lotes as $lots) {
+        foreach ($lotes as $lots)
+        {
 
             $row["id"] = $lots->id;
             $row["check"] = '<div class="custom-control custom-checkbox">
@@ -946,13 +1038,13 @@ class ComisionesController extends Controller
             $row["fecha"] = trans('meses.' . $lots->mes) . " " . $lots->anio;
             $row["fechapago"] = $lots->fecha_pago != null ? $lots->fecha_pago : "-";
 
-            $btnview = '<a type="button" id="view' . $lots->id . '" href="' . route('comisiones.bank.observaciones', $lots->id) . '"                      
+            $btnview = '<a type="button" id="view' . $lots->id . '" href="' . route('comisiones.bank.observaciones', $lots->id) . '"
                 class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="top" title="Descargar Lote">
                 <i class="fa fa-download"></i></a>';
 
 
             $acciontext = "'discardbank'";
-            $btnrestore = '<button type="button" id="restore' . $lots->id . '" data-href="' . route('lote.banco.discard', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');" 
+            $btnrestore = '<button type="button" id="restore' . $lots->id . '" data-href="' . route('lote.banco.discard', $lots->id) . '" onclick="AccionesAudit(' . $acciontext . ',' . $lots->id . ');"
                         class="btn btn-warning btn-sm" data-toggle="tooltip" data-placement="top" title="Revertir estatus del Lote">
                        <i class="fa fa-undo"></i>
                     </button>';
@@ -960,10 +1052,13 @@ class ComisionesController extends Controller
             $btnList = '<a class="btn btn-primary btn-sm" href="' . route('personal.incidencia', $lots->id) . '" data-toggle="tooltip" '
                 . 'data-placement="top" target="_blank" title="Ver Incidencias del Lote"><i class="fa fa-list"></i></a>';
 
-            if ($display) {
+            if ($display)
+            {
                 /// true para ocultar todos los botones cuando esta pagado
                 $btngroup = '<div class="btn-group">' . $btnview . '</div>';
-            } else {
+            }
+            else
+            {
                 $btngroup = '<div class="btn-group">' . $btnview . $btnrestore . $btnList . '</div>';
             }
 
@@ -1037,14 +1132,16 @@ class ComisionesController extends Controller
     {
 
         //REALIZAMOS EL PROCESO INVERSO DE PAGADO A INCIDENCIA, SE PASARAN LOS LOTES DE INCIDENCIA A PAGADO
-        if (isset($request->incidencias)) {
+        if (isset($request->incidencias))
+        {
 
             //CAMBIAMOS EL ESTATOS DEL ID BANCO A PAGADO
             BancoModel::where('lotebanco_id', $request->lotebanco)->update(['estatus' => 'PAGADO']);
 
             $id_lotes = LoteModel::select('id')->where('lotebanco_id', $request->lotebanco)->get()->pluck('id');
 
-            foreach ($request->incidencias as $id) {
+            foreach ($request->incidencias as $id)
+            {
 
                 $cedulapersonal = BancoModel::find($id)->cedula;
 
@@ -1054,7 +1151,9 @@ class ComisionesController extends Controller
 
             \Session::flash('success', 'Cambio de Estadus realizado exitosamente');
             return back();
-        } else {
+        }
+        else
+        {
             \Session::flash('info', 'No fue seleccionado ningun dato.');
             return back();
         }
@@ -1062,15 +1161,22 @@ class ComisionesController extends Controller
     public function bankProcessIncidencias(Request $request)
     {
 
-        try {
+        try
+        {
             Excel::import(new ObservacionesImport($request->all()), request()->file('incidencias'));
             return back();
-        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) { //retorno de las reglas de validacion
+        }
+        catch (\Maatwebsite\Excel\Validators\ValidationException $e)
+        { //retorno de las reglas de validacion
             return back()->withErrors($e->failures());
-        } catch (\App\Exceptions\ValidateAditionals $e) { //catch de validaciones adicionales del archivo
+        }
+        catch (\App\Exceptions\ValidateAditionals $e)
+        { //catch de validaciones adicionales del archivo
             // Errores de tus validaciones personalizadas
             return redirect()->back()->withErrors($e->getErrors());
-        } catch (\Exception $t) { //errornes comunes         
+        }
+        catch (\Exception $t)
+        { //errornes comunes
             $mensaje = str_replace("\n", 'and', $t->getMessage());
             \Session::flash('error', "Error: " . $mensaje !== null ? $mensaje : $t->getMessage());
             return back();
@@ -1079,12 +1185,14 @@ class ComisionesController extends Controller
     ///pestaña reporte de bancos
     public function bankReport(Request $request)
     {
-        try {
+        try
+        {
             $fechaCarbon = Carbon::createFromFormat('m/Y', $request->fechadescarga)->startOfMonth();
             $mes    = $fechaCarbon->copy()->format('F');
             $anio   = $fechaCarbon->copy()->format('Y');
             $estattus = null;
-            switch ($request->estatus) {
+            switch ($request->estatus)
+            {
                 case "todos":
                     $bancos = LoteBancoModel::where('mes', $mes)
                         ->where('anio', $anio)->get();
@@ -1099,7 +1207,9 @@ class ComisionesController extends Controller
             }
 
             return Excel::download(new LoteBancoExport($bancos), 'Lotes Bancarios ' . trans('meses.' . $mes) . ' ' . $anio . ' ' . $estattus . '.xlsx');
-        } catch (\Exception $e) {
+        }
+        catch (\Exception $e)
+        {
             \Session::flash('error', 'Ocurrio un problema la Descargar el archivo ' . $e->getMessage());
             return Back();
         }
@@ -1115,9 +1225,12 @@ class ComisionesController extends Controller
 
         $nivel = PoliceEstructure::VerifiedNivelPermissions($user);
 
-        if ($nivel) {
+        if ($nivel)
+        {
             $areas = PoliceEstructure::VerifiedGerenciasPermissions($nivel, $user);
-        } else {
+        }
+        else
+        {
             return abort(403, "No cuenta con los Nivel necesario para acceder a estos recursos.");
         }
 
@@ -1142,11 +1255,13 @@ class ComisionesController extends Controller
         //validacion de permisos para cargas demoradas se mostrara 1 si no tiene permisos, y 6 si los tiene
         $intMeses = $user->hasPermission('comisiones.cargar.demoradas') == true ?  $this->Numero_meses_anteriores_permitido : $this->Numero_meses_anteriores_no_permitido;
 
-        switch ($tipo_periodo) {
+        switch ($tipo_periodo)
+        {
             case "Semanal":
                 //DETERMINAMOS EN QUE SEMANA ESTAMOS DEL MES EN CURSO
                 $semanaencurso = $fecharecibida->copy()->weekOfMonth;
-                switch ($semanaencurso) {
+                switch ($semanaencurso)
+                {
                     case 1:
                         $minDate = $fecharecibida->copy()->subMonth($intMeses)->format('m/Y');
                         $maxDate = $fecharecibida->copy()->format('m/Y');
@@ -1166,21 +1281,28 @@ class ComisionesController extends Controller
                 $start = date('w', mktime(0, 0, 0, $month, 1, $year));  //1st day of month: 0 - 6 (Sun - Sat)
                 $last = 8 - $start;      //get last day date (Sat) of first week
                 $noweeks = ceil((($end - ($last + 1)) / 7) + 1);  //total no. weeks in month
-                $output = [];      //initialize string		
+                $output = [];      //initialize string
                 $monthlabel = str_pad($month, 2, '0', STR_PAD_LEFT);
 
-                for ($x = 1; $x < $noweeks + 1; $x++) {
-                    if ($x == 1) {
+                for ($x = 1; $x < $noweeks + 1; $x++)
+                {
+                    if ($x == 1)
+                    {
                         $startdate = "01-$monthlabel-$year";
                         $day = $last - 6;
-                    } else {
+                    }
+                    else
+                    {
                         $day = $last + 1 + (($x - 2) * 7);
                         $day = str_pad($day, 2, '0', STR_PAD_LEFT);
                         $startdate = "$day-$monthlabel-$year";
                     }
-                    if ($x == $noweeks) {
+                    if ($x == $noweeks)
+                    {
                         $enddate = "$end-$monthlabel-$year";
-                    } else {
+                    }
+                    else
+                    {
                         $dayend = $day + 6;
                         $dayend = str_pad($dayend, 2, '0', STR_PAD_LEFT);
                         $enddate = "$dayend-$monthlabel-$year";
@@ -1238,18 +1360,24 @@ class ComisionesController extends Controller
 
         $nivel  = PoliceEstructure::VerifiedNivelPermissions($user);
         #validamos si esta declaro el campo de cedula empleado en el request
-        if (isset($request->cedula_empleado)) {
+        if (isset($request->cedula_empleado))
+        {
             $nombre_archivo = "";
             $data   = null;
             $fechareporte   = "";
 
             $sql = OperacionesComisiones::where('cedula', $request->cedula_empleado);
-            if ($request->tipo_periodo_report !== "todos") {
+            if ($request->tipo_periodo_report !== "todos")
+            {
                 $sql = $sql->where('tipo_periodo', $request->tipo_periodo_report);
-            } else {
+            }
+            else
+            {
                 $request->tipo_periodo_report = "Periodo General {$request->cedula_empleado}";
             }
-        } else {
+        }
+        else
+        {
             $fecha  = carbon::createfromformat('m/Y', $request->mes_report)->startofmonth();
             $anio   = $fecha->copy()->format('Y');
             $mes    = $fecha->copy()->format('F');
@@ -1262,12 +1390,14 @@ class ComisionesController extends Controller
                 ->where('mes', $mes)
                 ->where('anio', $anio);
 
-            if ($request->corte_report !== "0") {
+            if ($request->corte_report !== "0")
+            {
                 $sql = $sql->where('periodo', $request->corte_report);
             }
         }
 
-        switch ($nivel) {
+        switch ($nivel)
+        {
             case 4:
                 ///Ubicamos los Id de todo el personal que tiene asignado
                 $idPersonals = PoliceEstructure::PersonalAsignaded($user->cedula);
@@ -1275,17 +1405,20 @@ class ComisionesController extends Controller
                 $carteraPermisada = $user->RelationPermisos()->groupby('cartera_id')->pluck('cartera_id');
                 $skillPermisado = $user->RelationPermisos()->groupby('skill_id')->pluck('skill_id');
 
-                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0")
+                {
                     $nombre_archivo = "Comisiones Generales " . $request->tipo_periodo_report . " " . $fechareporte;
 
                     $sql = $sql->whereIn('skill_id', $skillPermisado)->wherein('personal_id', $idPersonals);
                     ///SI VIENE EL TIPO DE CORTE CON DATOS
-                    if ($request->corte_report !== "0") {
+                    if ($request->corte_report !== "0")
+                    {
                         $sql = $sql->where('periodo', $request->corte_report);
                     }
                 }
 
-                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0")
+                {
 
                     $cartera = AreatrabajoModel::find($request->area_trabajo_report);
                     $gerencia = $cartera->nombre_campana;
@@ -1297,7 +1430,8 @@ class ComisionesController extends Controller
                         ->wherein('personal_id', $idPersonals);
                 }
                 ///SI GERENCIA Y CARTERA TIENEN DATOS
-                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0")
+                {
 
                     $cartera = CarteraModel::find($request->carteras_report);
                     $nombre_cartera = $cartera->nombre_cartera;
@@ -1319,13 +1453,15 @@ class ComisionesController extends Controller
                 $skillsautorize = $user->RelationPermisos()->groupby('skill_id')->pluck('skill_id');
 
                 ///SELECTORES EN TODOS
-                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0")
+                {
                     $nombre_archivo = "Comisiones Generales " . $request->tipo_periodo_report . " " . $fechareporte;
 
                     $sql = $sql->whereIn('skill_id', $skillsautorize);
                 }
 
-                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0")
+                {
 
                     $cartera = AreatrabajoModel::find($request->area_trabajo_report);
                     $gerencia = $cartera->nombre_campana;
@@ -1335,7 +1471,8 @@ class ComisionesController extends Controller
                     $sql = $sql->where('gerencia_id', $request->area_trabajo_report)->whereIn('skill_id', $skillsautorize);
                 }
                 ///SI GERENCIA Y CARTERA TIENEN DATOS
-                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0")
+                {
 
                     $cartera = CarteraModel::find($request->carteras_report);
                     $nombre_cartera = $cartera->nombre_cartera;
@@ -1357,14 +1494,16 @@ class ComisionesController extends Controller
                 $skills = $carterasPersonal[2];
                 $personal = $carterasPersonal[3];
 
-                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0")
+                {
                     $nombre_archivo = "Comisiones Generales " . $request->tipo_periodo_report . " " . $fechareporte;
                     ///SI VIENE EL TIPO DE CORTE CON DATOS
 
                     $sql = $sql->whereIn('personal_id', $personal);
                 }
 
-                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0")
+                {
 
                     $cartera = AreatrabajoModel::find($request->area_trabajo_report);
                     $gerencia = $cartera->nombre_campana;
@@ -1374,7 +1513,8 @@ class ComisionesController extends Controller
                     $sql = $sql->where('gerencia_id', $request->area_trabajo_report)->whereIn('personal_id', $personal);
                 }
                 ///SI GERENCIA Y CARTERA TIENEN DATOS
-                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0")
+                {
 
                     $cartera = CarteraModel::find($request->carteras_report);
                     $nombre_cartera = $cartera->nombre_cartera;
@@ -1393,13 +1533,15 @@ class ComisionesController extends Controller
             case 1:
 
                 ////4 SELECTORES EN TODOS | PERIODO_REPORT = SEMENAL O QUINCENAL | CORTE_REPORT = 1 AL 5 SEMANAL, 1 AL 2 QUINCENAL, 0 TODO
-                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report == "0" && $request->carteras_report == "0")
+                {
 
                     $nombre_archivo = "Comisiones Generales " . $request->tipo_periodo_report . " " . $fechareporte;
-                    ///SI VIENE EL TIPO DE CORTE CON DATOS                   
+                    ///SI VIENE EL TIPO DE CORTE CON DATOS
                 }
                 ///SI GERENCIA Y CARTERA TIENEN DATOS
-                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report == "0")
+                {
 
                     $cartera = AreatrabajoModel::find($request->area_trabajo_report);
                     $gerencia = $cartera->nombre_campana;
@@ -1408,7 +1550,8 @@ class ComisionesController extends Controller
                     $sql = $sql->where('gerencia_id', $request->area_trabajo_report);
                 }
 
-                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0") {
+                if ($request->area_trabajo_report != "0" && $request->carteras_report != "0")
+                {
                     $cartera =  CarteraModel::find($request->carteras_report);
                     $nombre_cartera = $cartera->nombre_cartera;
                     $gerencia = $cartera->RelationGerencias->nombre_campana;
@@ -1454,7 +1597,8 @@ class ComisionesController extends Controller
         $data = array();
         $lista_bancos = array();
 
-        foreach ($lots as $incidencias) {
+        foreach ($lots as $incidencias)
+        {
             $row["id"] = $incidencias->id;
             $row["nombrelote"] = $incidencias->lote_banco;
             $row["periodo"] = $request->periodo;
@@ -1465,7 +1609,7 @@ class ComisionesController extends Controller
             $row["fechapago"]   = $incidencias->fecha_pago != null ? carbon::createfromFormat('d/m/Y', $incidencias->fecha_pago)->format('d/m/Y') : "-";
             $row["estatus"]     = $incidencias->estatus;
 
-            $btnview = '<a type="button" id="view' . $incidencias->id . '" href="' . route('comisiones.bank.observaciones', $incidencias->id) . '"                      
+            $btnview = '<a type="button" id="view' . $incidencias->id . '" href="' . route('comisiones.bank.observaciones', $incidencias->id) . '"
                 class="btn btn-info btn-sm" data-toggle="tooltip" data-placement="top" title="Ver Lote">
                 <i class="fa fa-download"></i></a>';
 
@@ -1505,7 +1649,8 @@ class ComisionesController extends Controller
             ->wherein('lote_id', $lotesQuincenales->pluck('id'))->groupby('skill_id', 'periodo')->get();
 
 
-        foreach ($totales as $key => $quincenal) {
+        foreach ($totales as $key => $quincenal)
+        {
             $montoAnterior = 0;
             $TableQuincenal[$quincenal->gerencia_id]["gerencia"] = $gerencias[$quincenal->gerencia_id];
             $TableQuincenal[$quincenal->gerencia_id][$quincenal->skill_id]["total"] = 0;
@@ -1518,7 +1663,8 @@ class ComisionesController extends Controller
         $totalessem = OperacionesComisiones::selectraw('sum(total_usd) as totalpago, skill_id, gerencia_id, tipo_periodo,periodo')
             ->wherein('lote_id', $lotesSemanales->pluck('id'))->groupby('skill_id', 'periodo')->get();
 
-        foreach ($totalessem as $key => $semanal) {
+        foreach ($totalessem as $key => $semanal)
+        {
             $montoAnterior = 0;
             $TableSemanal[$semanal->gerencia_id]["gerencia"] = $gerencias[$semanal->gerencia_id];
             $TableSemanal[$semanal->gerencia_id][$semanal->skill_id]["total"] = 0;
@@ -1538,9 +1684,12 @@ class ComisionesController extends Controller
 
         $nivel = PoliceEstructure::VerifiedNivelPermissions($user);
 
-        if ($nivel) {
+        if ($nivel)
+        {
             $areas = PoliceEstructure::VerifiedGerenciasPermissions($nivel, $user);
-        } else {
+        }
+        else
+        {
             return abort(403, "No cuenta con los Nivel necesario para acceder a estos recursos.");
         }
 

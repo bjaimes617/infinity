@@ -78,9 +78,9 @@ return [
             'url' => env('APP_URL') . 'storage/replicalp',
             'visibility' => 'private',
             'permissions' => [
-    'file' => ['public' => 0644, 'private' => 0600],
-    'dir'  => ['public' => 0755, 'private' => 0700],
-],
+                'file' => ['public' => 0644, 'private' => 0644],
+                'dir'  => ['public' => 0755, 'private' => 0755],
+            ],
         ],
         's3' => [
             'driver' => 's3',

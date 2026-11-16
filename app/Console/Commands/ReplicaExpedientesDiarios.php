@@ -3,11 +3,17 @@
 namespace App\Console\Commands;
 
 use App\Exports\Personal\PersonalCecosExport;
+use App\Exports\ArchiveRequiredCampaing;
 use App\Models\personal\PersonalModel;
+use App\Models\personal\CarteraModel;
+
 use Carbon\Carbon;
+use Exception;
 use Illuminate\Console\Command;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
+
 
 class ReplicaExpedientesDiarios extends Command
 {
@@ -42,23 +48,45 @@ class ReplicaExpedientesDiarios extends Command
      */
     public function handle()
     {
-        $this->alert('Iniciando replica de expedientes diarios');
-        $fechaactual = Carbon::now();
+        try
+        {
+            $this->alert('Iniciando Generacion de Archivo de Campañas Activas');
+            $carteras = CarteraModel::where('area_trabajo_id', 2)->orderBy('nombre_cartera', 'ASC')->get();
+            $fileRequired = 'formato_carga_requeridos.xlsx';
 
-        $dia = $fechaactual->copy()->subdays(1)->format('d');
-        $mes = $fechaactual->copy()->subdays(1)->format('m');   
-        $anio = $fechaactual->copy()->subdays(1)->format('Y');
+            Excel::store(new ArchiveRequiredCampaing($carteras), $fileRequired, 'public');
+            $this->info('Archivo de campañas activas generado correctamente');
 
-        $result = PersonalModel::where('area_trabajo_id', '2')->orderby('primer_nombre', 'ASC')->get();
+            $this->alert('Iniciando replica de expedientes diarios');
+            $fechaactual = Carbon::now();
 
-        
+            $dia = $fechaactual->copy()->subdays(1)->format('d');
+            $mes = $fechaactual->copy()->subdays(1)->format('m');
+            $anio = $fechaactual->copy()->subdays(1)->format('Y');
 
-        if (!Storage::disk('replicalp')->exists($anio.'/'.$mes.'/'.$anio.'_'.$mes.'_'.$dia.'_ReplicaExpedientesDiarios.csv')) {            
-            Excel::store(new PersonalCecosExport($result), $anio.'/'.$mes.'/'.$anio.'_'.$mes.'_'.$dia.'_ReplicaExpedientesDiarios.csv', 'replicalp');
-            $this->info('Replica de expedientes diarios finalizada');
-            return true;
-        } else {    
-            $this->info('Ya existe una replica de expedientes almacenada');
+            $result = PersonalModel::where('area_trabajo_id', '2')->orderby('primer_nombre', 'ASC')->get();
+
+            $filePath = $anio . '/' . $mes . '/' . $anio . '_' . $mes . '_' . $dia . '_ReplicaDuplicado_ExpedientesDiarios.csv';
+
+            if (!Storage::disk('replicalp')->exists($filePath))
+            {
+                // Forzamos visibilidad pública si necesitas que otros usuarios o procesos los lean fácilmente,
+                // o mantenemos la lógica asegurando que el directorio tenga permisos correctos.
+                Excel::store(new PersonalCecosExport($result), $filePath, 'public');
+
+                $this->info('Replica de expedientes diarios finalizada');
+                return true;
+            }
+            else
+            {
+                $this->info('Ya existe una replica de expedientes almacenada');
+                return false;
+            }
+        }
+        catch (\Exception $e)
+        {
+            Log::error("[replicaExpedientesDiarios] error durante la generacion del Archivo: " . $e->getMessage());
+            $this->error("Error: " . $e->getMessage()); // Para que se muestre en consola
             return false;
         }
     }
