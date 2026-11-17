@@ -50,16 +50,16 @@ class ReplicaExpedientesDiarios extends Command
     {
         try
         {
-            $this->alert('Iniciando Generacion de Archivo de Campañas Activas');
+
+            Log::info("[replicaExpedientesDiarios] Iniciando Generacion de Archivo de Campañas Activas ");           
             $carteras = CarteraModel::where('area_trabajo_id', 2)->orderBy('nombre_cartera', 'ASC')->get();
             $fileRequired = 'formato_carga_requeridos.xlsx';
-
             Excel::store(new ArchiveRequiredCampaing($carteras), $fileRequired, 'public');
-            $this->info('Archivo de campañas activas generado correctamente');
+            Log::info("[replicaExpedientesDiarios] Archivo de campañas generado exitosamente ");
 
-            $this->alert('Iniciando replica de expedientes diarios');
+
+            Log::info("[replicaExpedientesDiarios] Generando replica de expedientes");
             $fechaactual = Carbon::now();
-
             $dia = $fechaactual->copy()->subdays(1)->format('d');
             $mes = $fechaactual->copy()->subdays(1)->format('m');
             $anio = $fechaactual->copy()->subdays(1)->format('Y');
@@ -67,26 +67,25 @@ class ReplicaExpedientesDiarios extends Command
             $result = PersonalModel::where('area_trabajo_id', '2')->orderby('primer_nombre', 'ASC')->get();
 
             $filePath = $anio . '/' . $mes . '/' . $anio . '_' . $mes . '_' . $dia . '_ReplicaDuplicado_ExpedientesDiarios.csv';
-
             if (!Storage::disk('replicalp')->exists($filePath))
             {
                 // Forzamos visibilidad pública si necesitas que otros usuarios o procesos los lean fácilmente,
                 // o mantenemos la lógica asegurando que el directorio tenga permisos correctos.
-                Excel::store(new PersonalCecosExport($result), $filePath, 'public');
-
+                Excel::store(new PersonalCecosExport($result), $filePath, 'replicalp');
+                Log::info("[replicaExpedientesDiarios] Replica de expedientes diarios finalizada ");
                 $this->info('Replica de expedientes diarios finalizada');
                 return true;
             }
             else
             {
+                Log::info("[replicaExpedientesDiarios] Ya existe una replica de expedientes almacenada ");
                 $this->info('Ya existe una replica de expedientes almacenada');
                 return false;
             }
         }
         catch (\Exception $e)
         {
-            Log::error("[replicaExpedientesDiarios] error durante la generacion del Archivo: " . $e->getMessage());
-            $this->error("Error: " . $e->getMessage()); // Para que se muestre en consola
+            Log::info("[replicaExpedientesDiarios] error al generar la replica de expedientes ".$e->getMessage());
             return false;
         }
     }
