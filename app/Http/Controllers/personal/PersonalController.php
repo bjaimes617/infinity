@@ -99,7 +99,7 @@ class PersonalController extends Controller
             \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) :
             \Auth::user();
 
-        //\session()->regenerate();        
+        //\session()->regenerate();
         $estatus = EstatusModel::where('group_module', 'R')->get();
         $nivel = PoliceEstructure::VerifiedNivelPermissions($user);
 
@@ -172,7 +172,7 @@ class PersonalController extends Controller
             \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) :
             \Auth::user();
 
-        //\session()->regenerate();    
+        //\session()->regenerate();
 
         $nivel = PoliceEstructure::VerifiedNivelPermissions($user);
         $dato = PersonalModel::select(
@@ -245,7 +245,7 @@ class PersonalController extends Controller
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                ///ESTATUS POSEE DATOS                
+                ///ESTATUS POSEE DATOS
                 if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null)
                 {
 
@@ -255,7 +255,7 @@ class PersonalController extends Controller
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                //// GERENCIA Y ESTATUS POSEE DATOS 
+                //// GERENCIA Y ESTATUS POSEE DATOS
                 if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null)
                 {
                     $result = $dato->wherein('id', $idPersonals)
@@ -369,7 +369,7 @@ class PersonalController extends Controller
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                ///ESTATUS POSEE DATOS                
+                ///ESTATUS POSEE DATOS
                 if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null)
                 {
                     $result = $dato->whereIn('id', $personal)
@@ -377,7 +377,7 @@ class PersonalController extends Controller
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                //// GERENCIA Y ESTATUS POSEE DATOS 
+                //// GERENCIA Y ESTATUS POSEE DATOS
                 if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null)
                 {
                     $result = $dato->whereIn('id', $personal)
@@ -428,13 +428,13 @@ class PersonalController extends Controller
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                ///ESTATUS POSEE DATOS                
+                ///ESTATUS POSEE DATOS
                 if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null)
                 {
                     $result = $dato->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                //// GERENCIA Y ESTATUS POSEE DATOS 
+                //// GERENCIA Y ESTATUS POSEE DATOS
                 if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null)
                 {
                     $result = $dato->where('area_trabajo_id', $request->area)
@@ -480,14 +480,14 @@ class PersonalController extends Controller
                 $row["contrato"] = $datos->situacion_contractual;
                 $row["estatus"] = $datos->RelationEstatus->estatus;
 
-                $viewHtml = '   
+                $viewHtml = '
                 <a href="' . route('personal.view', $datos->id) . '" target="_blank" class="btn btn-sm btn-success" data-toggle="tooltip" data-placement="top" title="Ver">
-                      <i class="fa fa-eye"></i>  
+                      <i class="fa fa-eye"></i>
                 </a>';
 
                 if ($permisosPersonal["edit"])
                 {
-                    $editHtml = '            
+                    $editHtml = '
                     <a href="' . route('personal.edit', $datos->id) . '" target="_blank" class="btn btn-sm btn-primary" data-toggle="tooltip" data-placement="top" title="Editar">
                         <i class="fa fa-edit"></i>
                     </a>';
@@ -495,7 +495,7 @@ class PersonalController extends Controller
 
                 if ($permisosPersonal["historico"])
                 {
-                    $historialHtml = '            
+                    $historialHtml = '
                     <a href="' . route('historial.personal', $datos->id) . '" target="_blank" class="btn btn-sm btn-secondary" data-toggle="tooltip" data-placement="top" title="Ver Historial">
                         <i class="fa fa-list"></i>
                     </a>';
@@ -503,7 +503,7 @@ class PersonalController extends Controller
 
                 if ($permisosPersonal["remover"])
                 {
-                    $deleteHtml = '   
+                    $deleteHtml = '
                     <a href="' . route('personal.remove', $datos->id) . '" class="btn btn-sm btn-danger" data-toggle="tooltip" data-placement="top" title="Remover">
                         <i class="fa fa-trash"</i>
                     </a>';
@@ -668,7 +668,7 @@ class PersonalController extends Controller
                         $bashurl = "URL_DISBLED_AUTOSERVICIOS";
                         $api = new ApiCheckautoservicios($bashurl, $objPersonal->cedula_empleado);
                         $api->CheckInfinityPersonal();
-                        ///va contra autoservicios y verifica elimina el usuario si existe 
+                        ///va contra autoservicios y verifica elimina el usuario si existe
                     }
 
                     switch ($request->recontratar)
@@ -1083,7 +1083,7 @@ class PersonalController extends Controller
         {
             if ($request->image != null)
             {
-                $this->deleteImg($objPersonal->image);
+                $objPersonal->image !== null ?? $this->deleteImg($objPersonal->image);
                 $name_file = $this->Imagesave($request->image);
                 if ($name_file)
                 {
@@ -1139,7 +1139,7 @@ class PersonalController extends Controller
                     || $objPersonal->cedula_titular == null
                     || $objPersonal->bancos_id == null
                     || $objPersonal->cuenta_bancaria == null
-                    #|| $personal->todoticket_integral == '0' 
+                    #|| $personal->todoticket_integral == '0'
                     #|| $personal->todoticket_alimentacion == '0'
                 )
             )
@@ -1255,7 +1255,7 @@ class PersonalController extends Controller
                     AsistenciaOperativaModel::where('personal_id', $objPersonal->id)
                         ->whereBetween('created_at', array("$egreso 00:00:01", date('Y-m-d H:m:s', strtotime(now()))))->delete();
 
-                    ///va contra autoservicios y verifica elimina el usuario si existe 
+                    ///va contra autoservicios y verifica elimina el usuario si existe
                     if (ENV('ACTIVE_API_AUTOSERVICIOS', false))
                     {
                         $bashurl = "URL_DISBLED_AUTOSERVICIOS";
@@ -1281,7 +1281,7 @@ class PersonalController extends Controller
 
             /// creo un array con los estatus de egreso, abandono, inactivo. y validamos si lso datos guardados
             /// tiene alguno de estos estatus si es correcto, actualizaremos el Created_at como si fuera un registro nuevo
-            //para los casos de re ingreso.            
+            //para los casos de re ingreso.
             $estatus = [2, 3, 6];
 
             if (in_array($objPersonal->getrawOriginal('estatus_id'), $estatus) && empty($request->fegreso))
@@ -1373,7 +1373,7 @@ class PersonalController extends Controller
                         }
                     }
                     break;
-                case 1: ///  posee rol de tipo operativo y tiene usuario                          
+                case 1: ///  posee rol de tipo operativo y tiene usuario
                     if ($request->useractive == "on")
                     {
                         if ($nivel === 2)
