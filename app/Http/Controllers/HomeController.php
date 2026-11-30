@@ -185,7 +185,7 @@ class HomeController extends Controller
                     /// solo contaremos los que estan faltantes
                     $totaldiferencial += $diferencial;
                     break;
-            }
+            }          
             /// porcentajes de cumplimiento
             try
             {
@@ -228,7 +228,7 @@ class HomeController extends Controller
                 ? [ucfirst($maxMotivoNombre) => $maxMotivoValor]
                 : null;
         }
-
+dd($data);
         #######IDENTIFICAR TIPO DE DIFERENCIAL ENTRE ACTIVOS Y REQUERIDOS
         if (($totaldiferencial) > 0)
         {

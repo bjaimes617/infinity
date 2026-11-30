@@ -320,9 +320,9 @@
                                     @foreach ($datos as $dato)
                                         <tr>
                                             <td>{{ $dato['cartera'] }} </td>
-                                            <td>{{ $dato['rotacion'] }}%</td>
-                                            <td>{{ $dato['indice'] }} %</td>   
-                                            <td class="text-danger"><b >{{ $dato['absentismo'] }} %</b></td>   
+                                            <td>{{ $dato['rotacion'] }}</td>
+                                            <td>{{ $dato['indice'] }} </td>   
+                                            <td class="text-danger"><b >{{ $dato['absentismo'] }}</b></td>   
                                         </tr>                                    
                                     @endforeach
                                 </tbody>

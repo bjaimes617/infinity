@@ -4,6 +4,8 @@ namespace App\Http\Controllers\asistencia;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Auth;
 use App\Models\personal\PersonalModel;
 use App\Models\personal\AreatrabajoModel;
 use App\Models\personal\CarteraModel;
@@ -27,6 +29,7 @@ class AsistenciaController extends Controller {
     public $administrativo;
     public $ejecutivo;
     public $coordinador;
+    public $supervisor, $senior, $itemsAsistencia, $otros;
 
     public function __construct($supervisores = null, $ejecutivo = null, $coordinador = null, $senior = null) {
 
@@ -72,8 +75,8 @@ class AsistenciaController extends Controller {
     public function index() {
                       
         $user = ENV('DEV_USER_CHANGE',false) ?
-            \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
-            \Auth::user();
+            Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
+            Auth::user();
         
         if (ENV('DEV_USER_CHANGE', false)) {          
             // Opcional: Regenerar el token CSRF explícitamente
@@ -120,8 +123,8 @@ class AsistenciaController extends Controller {
         $begin = carbon::createfromformat('d/m/Y',$request->fecha)->startofDay(); 
         
         $user = ENV('DEV_USER_CHANGE',false) ?
-            \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
-            \Auth::user();
+            Auth::loginUsingId(ENV('OTHER_USER_ID'), false) : 
+            Auth::user();
         
         if (ENV('DEV_USER_CHANGE', false)) {          
             // Opcional: Regenerar el token CSRF explícitamente
@@ -231,10 +234,10 @@ class AsistenciaController extends Controller {
                 $sistencia->created_at  = $begin->copy()->format('Y-m-d H:i:s');
                 $sistencia->save();                
             }
-            \Session::flash('success', "La asistencia del personal ha sido procesada exitosamente.");
+            Session::flash('success', "La asistencia del personal ha sido procesada exitosamente.");
             return redirect()->back();
         } catch (\Exception $e) {         
-            \Session::flash('error', "Ocurrio un problema " . $e->getMessage());
+            Session::flash('error', "Ocurrio un problema " . $e->getMessage());
             return back();
         }
     }
@@ -242,8 +245,8 @@ class AsistenciaController extends Controller {
     public function indexAdministracion() {
   
         $user = ENV('DEV_USER_CHANGE',false) ?
-            \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
-            \Auth::user();
+            Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
+            Auth::user();
         
         if (ENV('DEV_USER_CHANGE', false)) {          
             // Opcional: Regenerar el token CSRF explícitamente
@@ -263,8 +266,8 @@ class AsistenciaController extends Controller {
     public function showAdministracion(Request $request) {
 
         $user = ENV('DEV_USER_CHANGE',false) ?
-            \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
-            \Auth::user();
+            Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
+            Auth::user();
         
         if (ENV('DEV_USER_CHANGE', false)) {          
             // Opcional: Regenerar el token CSRF explícitamente
@@ -450,7 +453,7 @@ class AsistenciaController extends Controller {
         $asistencia->observacion = $request->observaciones;
         $asistencia->save();
 
-        \Session::flash('success', 'El Registro de asistencia fue actualizado correctamente');
+        Session::flash('success', 'El Registro de asistencia fue actualizado correctamente');
         return redirect()->route('asistencia.administracion');
     }
 
@@ -476,8 +479,8 @@ class AsistenciaController extends Controller {
     public function AdministracionDelete(){
         
          $user = ENV('DEV_USER_CHANGE',false) ?
-            \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
-            \Auth::user();
+            Auth::loginUsingId(ENV('OTHER_USER_ID'), true) : 
+            Auth::user();
         
         if (ENV('DEV_USER_CHANGE', false)) {          
             // Opcional: Regenerar el token CSRF explícitamente
@@ -567,11 +570,11 @@ class AsistenciaController extends Controller {
            ->where('created_at',$created_at)
            ->delete();
 
-            \Session::flash('success', 'Asistencia Eliminada con exito.');
+            Session::flash('success', 'Asistencia Eliminada con exito.');
             return back();
 
         } catch (\Exception $e) {
-            \Session::flash('error', $e->getMessage());
+            Session::flash('error', $e->getMessage());
             return back();
         }            
 
