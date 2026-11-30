@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-
+use Illuminate\Support\Facades\Auth;
 use App\Models\personal\PersonalModel;
 use App\Models\personal\SkillModels;
 use App\Models\personal\CarteraModel;
@@ -34,8 +34,8 @@ class HomeController extends Controller
     {
 
         $user = ENV('DEV_USER_CHANGE', false) ?
-            \Auth::loginUsingId(ENV('OTHER_USER_ID'), true) :
-            \Auth::user();
+            Auth::loginUsingId(ENV('OTHER_USER_ID'), true) :
+            Auth::user();
 
         if (!$user->roles()->exists())
         {
@@ -228,7 +228,7 @@ class HomeController extends Controller
                 ? [ucfirst($maxMotivoNombre) => $maxMotivoValor]
                 : null;
         }
-dd($data);
+
         #######IDENTIFICAR TIPO DE DIFERENCIAL ENTRE ACTIVOS Y REQUERIDOS
         if (($totaldiferencial) > 0)
         {
