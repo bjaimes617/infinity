@@ -88,6 +88,7 @@ $(document).ready(function () {
             lengthChange: false,
             autoWidth: false,
             ordering: true,
+            pageLength: 30,
             columnDefs: [{ orderable: false, targets: 0 }],
             dom:
                 "<'row'<'col-12'f>>" +
@@ -112,6 +113,7 @@ $(document).ready(function () {
             lengthChange: false,
             autoWidth: false,
             ordering: true,
+            pageLength: 30,
             columnDefs: [{ orderable: true, targets: [0] }],
             order: [2, "DESC"],
             dom:
@@ -143,6 +145,7 @@ $(document).ready(function () {
             lengthChange: true,
             autoWidth: false,
             ordering: true,
+            pageLength: 30,
             columnDefs: [{ orderable: true, targets: [0] }],
             order: [0, "ASC"],
             dom:
@@ -165,7 +168,7 @@ $(document).ready(function () {
     $("#mes")
         .datetimepicker({
             format: "MM/YYYY",
-            maxDate: moment(),
+            maxDate: fecha_marcada ? moment(fecha_marcada, "MM/YYYY") : moment(),
             viewMode: "months", // para que solo muestre meses y años
         })
         .on("dp.change", function (e) {
@@ -306,6 +309,12 @@ function piechatMoptivosdeEgreso(customChartData) {
 function UpdateDisplayAll(mes, url) {
     if (!mes || !url) return;
 
+    var Toastr = main();
+        Toastr.fire({
+            icon: "info",
+            title: "Actualizando Dashboard...",
+        });
+
     $.ajax({
         url: url,
         type: "POST",
@@ -316,36 +325,39 @@ function UpdateDisplayAll(mes, url) {
         success: function (response) {            
 
             // Actualizar tarjetas de totales (info-boxes)
-            if (response.totalrequeridos !== undefined) {
+            if (response.rotacionIndiceAbsGeneral.totalrequeridos !== undefined) {
                 $("#total-requeridos").html(
-                    response.totalrequeridos + " <small>Requeridos</small>"
+                    response.rotacionIndiceAbsGeneral.totalrequeridos + " <small>Requeridos</small>"
                 );
             }
-            if (response.totalactivos !== undefined) {
+            if (response.rotacionIndiceAbsGeneral.totalactivos !== undefined) {
                 $("#total-activos").html(
-                    response.totalactivos + " <small>Activos</small>"
+                    response.rotacionIndiceAbsGeneral.totalactivos + " <small>Activos</small>"
                 );
             }
-            if (response.totaldiferencial !== undefined) {
+            if (response.rotacionIndiceAbsGeneral.totaldiferencial !== undefined) {
                 $("#total-diferencial").html(
-                    response.totaldiferencial + " <small>Diferencia</small>"
+                    response.rotacionIndiceAbsGeneral.totaldiferencial + " <small>Diferencia</small>"
                 );
             }
 
             // Actualizar tarjetas de rotación, índice y absentismo
-            if (response.rotacion !== undefined) {
+            if (response.rotacionIndiceAbsGeneral.rotacion !== undefined) {
                 $("#total-rotacion").html(
-                    response.rotacion + " <small>Rotación</small>"
+                    response.rotacionIndiceAbsGeneral.rotacion
                 );
             }
-            if (response.indice !== undefined) {
+            if (response.rotacionIndiceAbsGeneral.indice !== undefined) {
                 $("#total-indice").html(
-                    response.indice + " <small>Índice</small>"
+                    response.rotacionIndiceAbsGeneral.indice
                 );
             }
-            if (response.absentismo !== undefined) {
-                $("#total-absentismo").html(
-                    response.absentismo + " <small>Absentismo</small>"
+            if (response.rotacionIndiceAbsGeneral.absentismo !== undefined) {
+                $("#info-box-absentismo-color").removeClass();
+                $("#info-box-absentismo-color").addClass("info-box mb-2 " + response.rotacionIndiceAbsGeneral.colorabsentismo);
+                 $("#total-absentismo").empty();
+                $("#total-absentismo").append(
+                    response.rotacionIndiceAbsGeneral.absentismo
                 );
             }
 
@@ -567,7 +579,18 @@ function UpdateDisplayAll(mes, url) {
                         { data: "cartera" },
                         { data: "rotacion" },
                         { data: "indice" },
-                        { data: "absentismo" },
+                        {
+                            data: "absentismo",
+                            createdCell: function (td, cellData, rowData) {
+                                if (rowData.colorabsentismo) {
+                                    $(td).addClass(rowData.colorabsentismo);
+                                }
+                            },
+                            render: function (data, type) {
+                                var value = data !== null && data !== undefined ? data : "";
+                                return type === "display" ? "<b>" + value + "</b>" : value;
+                            },
+                        },
                     ],
                 });         
     }

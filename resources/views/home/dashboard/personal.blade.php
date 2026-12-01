@@ -16,7 +16,7 @@
             </div>       
             <!--CONTENCT PRINCIPAL-->
             <div class="row">
-                <div class="col-3 col-sm-3 col-md-3">
+                <div class="co-l12 col-sm-12 col-md-3">
                     <div class="info-box">
                         <span class="info-box-icon bg-primary elevation-0"><i class="fas fa-calendar"></i></span>
                         <div class="info-box-content">
@@ -34,13 +34,14 @@
                         </div>                
                     </div>        
                 </div> 
-                <div class="col-9 col-sm-9 col-md-9">
+                
+                <div class="col-12 col-sm-12 col-md-9">                   
                     <form action="{{route('update.dashboard.required')}}" method="POST" id="update-dashboard-required" class="form-horizontal form-label-left" enctype='multipart/form-data'>                            
                         @csrf
                         <div class="info-box">
                             <span class="info-box-icon bg-info elevation-0"><i class="fas fa-upload"></i></span>
                             <div class="info-box-content">
-                                <span class="info-box-text">Requeridos del Mes | <small><b>Descargue el Formato de Carga de los Requeridos <a href="{{\Storage::disk('public')->url('formato_carga_requeridos.xlsx') }}" class="text-danger" target="_blank">(aqui)</a></small></b></span>
+                                <span class="">Requeridos del Mes | <small><b>Descargue el Formato de Carga de los Requeridos <a href="{{\Storage::disk('public')->url('formato_carga_requeridos.xlsx') }}" class="text-danger" target="_blank">(aqui)</a></small></b></span>
                                 <span class="info-box-number">
                                     <div class="form-group">                                   
                                         <div class="input-group">
@@ -56,9 +57,10 @@
                                 </span>
                             </div>                
                         </div>
-                    </form>     
-                </div>                  
-                <div class="col-4 col-sm-4 col-md-4">
+                    </form>      
+                </div>  
+                             
+                <div class="col-12 col-sm-12 col-md-4">
                     <div class="info-box">
                         <span class="info-box-icon bg-info elevation-1"><i class="fas fa-users"></i></span>
                         <div class="info-box-content">
@@ -70,7 +72,7 @@
                         </div>                
                     </div>        
                 </div> 
-                <div class="col-4 col-sm-4 col-md-4">
+                <div class="col-12 col-sm-12 col-md-4">
                     <div class="info-box">
                         <span class="info-box-icon bg-success elevation-1"><i class="fas fa-user-plus"></i></span>
                         <div class="info-box-content">
@@ -82,7 +84,7 @@
                         </div>                
                     </div>        
                 </div> 
-                <div class="col-4 col-sm-4 col-md-4">
+                <div class="col-12 col-sm-12 col-md-4">
                     <div class="info-box">
                         <span class="info-box-icon bg-warning elevation-1"><i class="fas fa-people-arrows"></i></span>
                         <div class="info-box-content">
@@ -181,7 +183,7 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <div class="info-box mb-2 bg-danger">
+                            <div class="info-box mb-2 bg-info">
                                 <span class="info-box-icon"><i class="fas fa-sync"></i></span>
                                 <div class="info-box-content">
                                     <span class="info-box-text">Porcentaje de Rotacion </span>
@@ -195,9 +197,8 @@
                                     <span class="info-box-number"><h4><span id="total-indice">{{$rotacionIndiceAbsGeneral["indice"]}}</span></h4></span>
                                 </div>              
                             </div>
-                            <div class="info-box mb-2 bg-info">
+                            <div class="info-box mb-2 {{$rotacionIndiceAbsGeneral["colorabsentismo"]}}" id="info-box-absentismo-color">
                                 <span class="info-box-icon"><i class="fas fa-hands"></i></span>
-
                                 <div class="info-box-content">
                                     <span class="info-box-text">Absentismo</span>
                                     <span class="info-box-number"><h4><span id="total-absentismo">{{$rotacionIndiceAbsGeneral["absentismo"]}}</span></h4></span>
@@ -220,33 +221,30 @@
                             </button>
                         </div>
                         <div class="modal-body">
-                            <table class="table table-sm compact text-sm table-bordered table-striped text-center" id="datatable-skills"> 
-                                <thead style="background-color:#BE3A8D; color:white; font-weight:bold; text-align:left;">
-                                    <tr>
-                                        <th>#</th>
-                                        <th>Unidad</th>
-                                        <th>Requerido</th>
-                                        <th>Activos</th>
-                                        <th>Diferencial</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($datos as $dato)
-                                    <tr>
-                                        <td>
-                                            <div class="custom-control custom-checkbox">
-                                                <input class="custom-control-input" type="checkbox" id="{{'customCheckbox'.$dato["cartera"]}}" value="{{$dato["cartera"]}}">
-                                                <label for="{{'customCheckbox'.$dato["cartera"]}}" class="custom-control-label"></label>
-                                            </div>
-                                        </td>
-                                        <td>{{$dato["cartera"]}}</td>
-                                        <td>{{$dato["requerido"]}}</td>
-                                        <td>{{$dato["activos"]}}</td>                       
-                                        <td>{!!$dato["diferencial"]!!}</td>
-                                    </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                            <div class="row">
+                                <div class="col-12 col-sm-12 col-md-12">
+                                    <table class="table table-sm compact text-sm table-bordered table-striped text-center" id="datatable-skills"> 
+                                        <thead style="background-color:#BE3A8D; color:white; font-weight:bold; text-align:left;">
+                                            <tr>                                       
+                                                <th>Unidad</th>
+                                                <th>Requeridos</th>
+                                                <th>Activos</th>
+                                                <th>Diferencial</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($datos as $dato)
+                                            <tr>                                               
+                                                <td>{{$dato["cartera"]}}</td>
+                                                <td>{{$dato["requerido"]}}</td>
+                                                <td>{{$dato["activos"]}}</td>                       
+                                                <td>{!!$dato["diferencial"]!!}</td>
+                                            </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
@@ -266,28 +264,32 @@
                             </button>
                         </div>
                         <div class="modal-body">
-                            <table class="table table-sm compact text-sm table-bordered table-striped text-center" id="datatable-motivosEgresos"> 
-                                <thead style="background-color:#1B3155; color:white; font-weight:bold; text-align:left;">
-                                    <tr>
-                                        <th>Cartera</th>
-                                        <th>Motivo de Egreso</th>
-                                        <th>Total</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach ($datos as $dato)
-                                    @if($dato['motivos']!= null)
-                                        <tr class="{{ $dato['clase_bg'] }}">
-                                            <td>{{ $dato['cartera'] }}</td>
-                                            @foreach ($dato['motivos'] as $key => $motivo)
-                                                <td><b>{{ $key }}</b></td>
-                                                <td>{{ $motivo }}</td>
-                                            @endforeach      
-                                        </tr>
-                                    @endif
-                                    @endforeach
-                                </tbody>
-                            </table>
+                           <div class="row">
+                                <div class="col-12 col-sm-12 col-md-12">
+                                    <table class="table table-sm compact text-sm table-bordered table-striped text-center" id="datatable-motivosEgresos"> 
+                                        <thead style="background-color:#1B3155; color:white; font-weight:bold; text-align:left;">
+                                            <tr>
+                                                <th>Cartera</th>
+                                                <th>Motivo de Egreso</th>
+                                                <th>Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach ($datos as $dato)
+                                            @if($dato['motivos']!= null)
+                                                <tr class="{{ $dato['clase_bg'] }}">
+                                                    <td>{{ $dato['cartera'] }}</td>
+                                                    @foreach ($dato['motivos'] as $key => $motivo)
+                                                        <td><b>{{ $key }}</b></td>
+                                                        <td>{{ $motivo }}</td>
+                                                    @endforeach      
+                                                </tr>
+                                            @endif
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                    </div>
+                            </div>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
@@ -322,7 +324,7 @@
                                             <td>{{ $dato['cartera'] }} </td>
                                             <td>{{ $dato['rotacion'] }}</td>
                                             <td>{{ $dato['indice'] }} </td>   
-                                            <td class="text-danger"><b >{{ $dato['absentismo'] }}</b></td>   
+                                            <td class="{{ $dato['colorabsentismo'] }}"><b>{{ $dato['absentismo'] }}</b></td>   
                                         </tr>                                    
                                     @endforeach
                                 </tbody>
@@ -378,7 +380,7 @@
 <script src="{{asset('plugins/chart.js/Chart.min.js')}}" type="text/javascript"></script>
 <script>
 var asset = '{!! asset("img/loading-icon-transparent-background-12.jpg") !!}'; // declaras la ruta que apunta a public
-
+var fecha_marcada = '{{ $fecha_marcada }}';
 //arreglo para el chat de barras
 var areaChartData = {
 

@@ -82,17 +82,21 @@ class HomeController extends Controller
 
         if ($request->method() == 'GET')
         {
-            $inicio = Carbon::now()->startOfDay();
+            if(Carbon::now()->startOfDay()->format('d') == '01'){
+                $inicio = Carbon::now()->subMonths(1)->startOfDay();
+            } else {
+                $inicio = Carbon::now()->startOfDay();                
+            }          
             $mes = $inicio->month;
             $anio = $inicio->year;
             $response = false;
-        }
-        else
-        {
+            $fecha_marcada = $inicio->copy()->format('m/Y');
+        } else {
             $inicio = Carbon::createFromFormat('m/Y', $request->mes)->startOfDay();
             $mes = $inicio->month;
             $anio = $inicio->year;
             $response = true;
+            $fecha_marcada = $inicio->copy()->format('m/Y');
         }
         $skills = CarteraModel::all()->pluck('nombre_cartera', 'id');
         #extraemos los calculos de cada campaña previamente almacenados
@@ -172,12 +176,14 @@ class HomeController extends Controller
                 $pr->total_egresos,
                 $data[$pr->cartera_id]["convocados"] ?? 0,
                 $data[$pr->cartera_id]["asistentes"] ?? 0,
+                "individual"
             );
 
             /// insertamos los calculos de rotacion indice y absentismo por campaña
             $data[$pr->cartera_id]["rotacion"]     = $rotaciones["rotacion"];
             $data[$pr->cartera_id]["indice"]       = $rotaciones["indice"];
             $data[$pr->cartera_id]["absentismo"]   = $rotaciones["absentismo"];
+            $data[$pr->cartera_id]["colorabsentismo"] = $rotaciones["colorabsentismo"];
 
             $pr->diferencial = $diferencial;
             ## rojo que falta  verde que sobra 
@@ -296,8 +302,9 @@ class HomeController extends Controller
             $personal->pluck('total_ingresos')->sum(),
             $personal->pluck('total_egresos')->sum(),
             $totalConvocados,
-            $totalAsistencia
-        );
+            $totalAsistencia,
+            "general"
+        ); 
         // Si es true devuelve json para actualizar las vistas
         if ($response)
         {
@@ -313,11 +320,12 @@ class HomeController extends Controller
                 "totalegresos" => $totalegresos,
                 "chartEgresosLabels" => $motivosDeEgreso["chartEgresosLabels"],
                 "chartEgresosData" => $motivosDeEgreso["chartEgresosData"],
-                "rotacionIndiceAbsGeneral" => $rotaciones
+                "rotacionIndiceAbsGeneral" => $rotaciones,
+                "fecha_marcada" => $fecha_marcada,
             ]);
         }
         else
-        {
+        {           
             return view('home.dashboard.personal')->with([
                 "datos" => $data,
                 "totalactivos" => $totalactivos,
@@ -330,7 +338,8 @@ class HomeController extends Controller
                 "totalegresos" => $totalegresos,
                 "chartEgresosLabels" => $motivosDeEgreso["chartEgresosLabels"],
                 "chartEgresosData" => $motivosDeEgreso["chartEgresosData"],
-                "rotacionIndiceAbsGeneral" => $rotaciones
+                "rotacionIndiceAbsGeneral" => $rotaciones,
+                "fecha_marcada" => $fecha_marcada,
             ]);
         }
     }
@@ -375,7 +384,7 @@ class HomeController extends Controller
         $TotalEgresados = 0,
         $convocados = 0,
         $asistentes = 0,
-    )
+        $tipoCalculo)
     {
 
         $promedioPersonal = ($totalPersonalInicial + $totalPersonalFinal) / 2;
@@ -404,16 +413,34 @@ class HomeController extends Controller
 
         try
         {
-            //INDICE DE ROTACION
+            //absentismo
             $abs  = ($convocados - $asistentes);
             $absentismo = ($abs / $convocados) * 100;
-            $absentismo = round($absentismo, 2) . "%";
+
+            switch($tipoCalculo){
+                case "general":
+                    if( $absentismo > 10 ){
+                        $colorabsentismo = "bg-danger";  
+                    } else {
+                        $colorabsentismo = "bg-success";
+                    }
+                break;
+                default:
+                   if( $absentismo > 10 ){
+                    $colorabsentismo = "text-danger";  
+                    } else {
+                    $colorabsentismo = "text-success";
+                    }
+                break;
+            }
+            $absentismo = round($absentismo, 2) . "%";          
         }
         catch (DivisionByZeroError)
         {
             $absentismo = 0;
+            $colorabsentismo = "text-success";
         }
 
-        return ["rotacion" => $rotacion, "indice" => $indice, "absentismo" => $absentismo];
+        return ["rotacion" => $rotacion, "indice" => $indice, "absentismo" => $absentismo, "colorabsentismo" => $colorabsentismo];
     }
 }
