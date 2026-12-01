@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Session;
+
 use App\Models\personal\PersonalModel;
 use App\Models\personal\SkillModels;
 use App\Models\personal\CarteraModel;
@@ -15,7 +18,6 @@ use App\Models\asistencia\AsistenciaOperativaModel;
 use App\Imports\DashboardPersonalRequerido;
 
 use Maatwebsite\Excel\Validators\ValidationException;
-use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 
 use Carbon\Carbon;
@@ -98,9 +100,16 @@ class HomeController extends Controller
 
         if ($personal->count() == 0)
         {
-            return response()->json([
-                'message' => 'No existen Datos Cargados en el periodo Seleccionado.',
+           
+            if($request->method() == 'GET'){
+                Session::flash('error', 'No disponemos de datos cargados en el periodo seleccionado. Periodo: ' . $inicio->month . '/' . $inicio->year);
+                return back();
+
+            }else{
+                 return response()->json([
+                'message' => 'No disponemos de datos cargados en el periodo seleccionado. Periodo: ' . $inicio->month . '/' . $inicio->year,
             ], 404);
+            }
         }
         $AsistenciaCarteras = $personal->pluck('cartera_id');
         $data = array();
