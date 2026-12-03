@@ -52,21 +52,21 @@ class ReplicaExpedientesDiarios extends Command
         {
 
             Log::info("[replicaExpedientesDiarios] Iniciando Generacion de Archivo de Campañas Activas ");           
-            $carteras = CarteraModel::where('area_trabajo_id', 2)->orderBy('nombre_cartera', 'ASC')->get();
+            $carteras = CarteraModel::where('area_trabajo_id', 2)->orderBy('nombre_cartera', 'ASC')->cursor();
             $fileRequired = 'formato_carga_requeridos.xlsx';
             Excel::store(new ArchiveRequiredCampaing($carteras), $fileRequired, 'public');
             Log::info("[replicaExpedientesDiarios] Archivo de campañas generado exitosamente ");
 
-
+            
             Log::info("[replicaExpedientesDiarios] Generando replica de expedientes");
             $fechaactual = Carbon::now();
             $dia = $fechaactual->copy()->subdays(1)->format('d');
             $mes = $fechaactual->copy()->subdays(1)->format('m');
             $anio = $fechaactual->copy()->subdays(1)->format('Y');
 
-            $result = PersonalModel::where('area_trabajo_id', '2')->orderby('primer_nombre', 'ASC')->get();
+            $result = PersonalModel::where('area_trabajo_id', '2')->orderby('primer_nombre', 'ASC')->cursor();
 
-            $filePath = $anio . '/' . $mes . '/' . $anio . '_' . $mes . '_' . $dia . '_ReplicaDuplicado_ExpedientesDiarios.csv';
+            $filePath = $anio . '/' . $mes . '/' . $anio . '_' . $mes . '_' . $dia . '_ReplicaExpedientesDiarios.csv';
             if (!Storage::disk('replicalp')->exists($filePath))
             {
                 // Forzamos visibilidad pública si necesitas que otros usuarios o procesos los lean fácilmente,

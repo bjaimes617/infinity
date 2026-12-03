@@ -46,9 +46,6 @@ class DispatchDailyQueue extends Command
         {
             $this->info('[Síncrono] Iniciando ejecución secuencial de jobs diarios...');
 
-            $this->line('-> Actualizando metricas del personal');
-            dispatch_sync(new Store_data_chats_personal());
-
             $this->line('-> Ejecutando GeneralDailyTasksJob...');
             dispatch_sync(new GeneralDailyTasksJob());
 
@@ -58,6 +55,8 @@ class DispatchDailyQueue extends Command
             $this->line('-> Ejecutando Store_Data_profit...');
             dispatch_sync(new ProcessDataProfit());
 
+            $this->line('-> Actualizando metricas del personal');
+            dispatch_sync(new Store_data_chats_personal());
 
             $this->info('[Síncrono] Todos los jobs diarios finalizaron.');
             return 0;
