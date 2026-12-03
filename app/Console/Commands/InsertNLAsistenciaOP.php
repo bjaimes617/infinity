@@ -3,11 +3,13 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use App\Models\personal\LibranzasModel;
 use App\Models\asistencia\AsistenciaOperativaModel;
 use App\Models\personal\CargoModel;
 use App\Models\personal\PersonalModel;
 use Carbon\Carbon;
+use Exception;
 
 class InsertNLAsistenciaOP extends Command {
 
@@ -62,8 +64,21 @@ class InsertNLAsistenciaOP extends Command {
      * @return mixed
      */
     public function handle() {
-        //$this->InsertNLAsistenciaDiaria();
-        $this->InsertFIAsistenciaDiaria();
+        try{
+            $this->InsertNLAsistenciaDiaria();
+        
+            $this->InsertFIAsistenciaDiaria();
+            Log::info("[ProcessAsistenciaExpedientesJob] Tarea Finalizada Exitosamente ");
+            return true;
+        }
+        catch(Exception $e){
+            Log::error("[ProcessAsistenciaExpedientesJob] Error crítico: " . $e->getMessage(), [
+                'filePath' => $filePath ?? null,
+                'trace' => $e->getTraceAsString(),
+            ]);
+            $this->error($e->getMessage());
+            return false;     
+        }
     }
 
     public function InsertNLAsistenciaDiaria(){
@@ -105,6 +120,7 @@ class InsertNLAsistenciaOP extends Command {
                         ->whereIn('cargo_id', $this->supervisores[0])
                         ->whereIn('libranza_id', $libranza)
                         ->where('estatus_id', 1)->get();
+
         foreach ($ob2 as $personal) {
             if (!AsistenciaOperativaModel::where('personal_id', $personal->id)->where('created_at', $fecha)->where('prefijo', "NL")->exists()) {
                 $sistencia = new AsistenciaOperativaModel();

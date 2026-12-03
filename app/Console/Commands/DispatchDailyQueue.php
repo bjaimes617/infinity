@@ -66,10 +66,10 @@ class DispatchDailyQueue extends Command
         $this->info('[Cola] Encolando cadena de jobs diarios (Bus::chain)...');
 
         Bus::chain([
-            new GeneralDailyTasksJob(),
-            new Store_data_chats_personal(),
+            new GeneralDailyTasksJob(),          
             new ProcessDataProfit(),
-            new ProcessAsistenciaExpedientesJob()
+            new ProcessAsistenciaExpedientesJob(),  
+            new Store_data_chats_personal(),
         ])->dispatch();
 
         $this->info('[Cola] Cadena de jobs encolada exitosamente. Se procesará por el queue worker.');

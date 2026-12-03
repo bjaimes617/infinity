@@ -229,7 +229,7 @@ class AsistenciaController extends Controller {
                 }
                 $sistencia->block       = 1;
                 $sistencia->dia         = $dia;
-                $sistencia->observacion = $request->observaciones.$personal->id;
+                $sistencia->observacion = $request->observaciones ?? "N/A";
                 $sistencia->created_at  = $begin->copy()->format('Y-m-d H:i:s');
                 $sistencia->created_at  = $begin->copy()->format('Y-m-d H:i:s');
                 $sistencia->save();                

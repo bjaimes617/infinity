@@ -85,7 +85,11 @@ class ReplicaExpedientesDiarios extends Command
         }
         catch (\Exception $e)
         {
-            Log::info("[replicaExpedientesDiarios] error al generar la replica de expedientes ".$e->getMessage());
+            Log::error("[replicaExpedientesDiarios] Error crítico: " . $e->getMessage(), [
+                'filePath' => $filePath ?? null,
+                'trace' => $e->getTraceAsString(),
+            ]);
+            $this->error($e->getMessage());
             return false;
         }
     }

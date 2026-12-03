@@ -44,7 +44,8 @@ class GeneralDailyTasksJob implements ShouldQueue
         Artisan::call('infinity:convocadoscarteras');         
         Artisan::call('infinity:deletevisitantes');
         Artisan::call('infinity:cursosactive');
-
+         // Desactivar trimestres ARI (mensual)
+        Artisan::call('infinity:disabletrimestre');
         Log::info('[GeneralDailyTasksJob] Tareas generales finalizadas exitosamente.');
     }
 }
