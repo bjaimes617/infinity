@@ -30,11 +30,10 @@ class Kernel extends ConsoleKernel
     {
         // Prepara y encola la cadena de tareas diarias (General -> Asistencia/Expedientes -> Profit)
         // Se despacha a las 04:00 AM para que la cola las procese en orden secuencial
-        $schedule->command('infinity:dispatchDailyQueue')->appendOutputTo(storage_path('logs/cron_errors.log'))->dailyAt('03:50');
+        $schedule->command('infinity:disabletrimestre')->monthlyOn(1, '05:30');
 
-        $schedule->command('queue:work --max-jobs=10 --memory=2048M --timeout=1800')->appendOutputTo(storage_path('logs/cron_errors.log'))->dailyAt('04:00');
-       
-     
+        $schedule->command('infinity:dispatchDailyQueue')->appendOutputTo(storage_path('logs/cron_errors.log'))->dailyAt('05:50');
+        $schedule->command('queue:work --stop-when-empty --max-jobs=10 --memory=2048 --timeout=1800')->appendOutputTo(storage_path('logs/cron_errors.log'))->dailyAt('06:00');
     }
 
     /**

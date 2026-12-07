@@ -41,11 +41,10 @@ class GeneralDailyTasksJob implements ShouldQueue
         Log::info('[GeneralDailyTasksJob] Iniciando tareas generales...');
 
         Artisan::call('infinity:inactivevisitantes');
-        Artisan::call('infinity:convocadoscarteras');         
+        Artisan::call('infinity:convocadoscarteras');
         Artisan::call('infinity:deletevisitantes');
         Artisan::call('infinity:cursosactive');
-         // Desactivar trimestres ARI (mensual)
-        Artisan::call('infinity:disabletrimestre');
+
         Log::info('[GeneralDailyTasksJob] Tareas generales finalizadas exitosamente.');
     }
 }
