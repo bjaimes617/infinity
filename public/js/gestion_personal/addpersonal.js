@@ -340,9 +340,9 @@ $("#useractive").on("switchChange.bootstrapSwitch", function (e, data) {
         $("#username").val($("#cedula_empleado").val());
         $("#useremail").val(
             $("#pnombre").val() +
-                "." +
-                $("#papellido").val() +
-                "@directagroup.net"
+            "." +
+            $("#papellido").val() +
+            "@directagroup.net"
         );
         $("#name").attr("required", "required");
         $("#username").attr("required", "required");
@@ -386,8 +386,8 @@ $("#cjefeinmediato").on("change", function () {
                         .attr("value", data[i].id)
                         .text(
                             data[i].primer_nombre +
-                                " " +
-                                data[i].primer_apellido
+                            " " +
+                            data[i].primer_apellido
                         )
                 );
             }
@@ -423,8 +423,8 @@ $("#cjefeinmediato2").on("change", function () {
                         .attr("value", data[i].id)
                         .text(
                             data[i].primer_nombre +
-                                " " +
-                                data[i].primer_apellido
+                            " " +
+                            data[i].primer_apellido
                         )
                 );
             }
@@ -769,3 +769,14 @@ var loadFile = function (event) {
     var image = document.getElementById("previewimg");
     image.src = URL.createObjectURL(event.target.files[0]);
 };
+
+$(".patologia_switch").on("switchChange.bootstrapSwitch", function (e, state) {
+    id = $(this).data('id');
+    if ($(this).bootstrapSwitch("state") === true) {
+        $('#medicamento' + id).attr('disabled', false);
+    } else {
+        $('#medicamento' + id).attr('disabled', true);
+        $('#medicamento' + id).val('');
+    }
+});
+

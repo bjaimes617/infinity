@@ -30,7 +30,7 @@ class PersonalModel extends Model
     public function getHorarioOperativoAttribute($value) {
        
         $horarios = config('app.horariolaboral');
-        return $value !== null ? $horarios[$value] : '';      
+        return $value !== null ? ($horarios[$value] ?? '') : '';      
         
     }
     
@@ -117,7 +117,7 @@ class PersonalModel extends Model
     }   
     
     public function getMotivoEgresoAttribute($value) {
-        return strtolower($value);
+        return strtolower((string) $value);
     } 
     
     public function RelationCargos() {        

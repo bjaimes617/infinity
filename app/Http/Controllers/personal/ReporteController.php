@@ -104,7 +104,7 @@ class ReporteController extends Controller
                         ->wherein('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                ///ESTATUS POSEE DATOS                
+                ///ESTATUS POSEE DATOS
                 if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null && $request->estatus != null) {
 
                     $result = $dato->wherein('id', $idPersonals)
@@ -113,7 +113,7 @@ class ReporteController extends Controller
                         ->wherein('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                //// GERENCIA Y ESTATUS POSEE DATOS 
+                //// GERENCIA Y ESTATUS POSEE DATOS
                 if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->wherein('id', $idPersonals)
                         ->where('area_trabajo_id', $request->area_trabajo)
@@ -130,7 +130,7 @@ class ReporteController extends Controller
                         ->wherein('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                $result = $dato->get();
+                $result = $dato;
                 break;
             case 3:
                 $carterasautorize = $user->RelationPermisos()->groupby('cartera_id')->pluck('cartera_id');
@@ -177,7 +177,7 @@ class ReporteController extends Controller
                         ->WhereIn('skill_id', $skillsautorize)
                         ->wherein('estatus_id', $request->estatus)->orderby('primer_nombre', 'ASC');
                 }
-                $result = $dato->get();
+                $result = $dato;
                 break;
             case 2:
 
@@ -221,14 +221,14 @@ class ReporteController extends Controller
                         ->WhereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                ///ESTATUS POSEE DATOS                
+                ///ESTATUS POSEE DATOS
                 if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->whereIn('id', $personal)
                         ->wherein('skill_id', $skills)
                         ->WhereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                //// GERENCIA Y ESTATUS POSEE DATOS 
+                //// GERENCIA Y ESTATUS POSEE DATOS
                 if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->whereIn('id', $personal)
                         ->where('area_trabajo_id', $request->area_trabajo)
@@ -244,7 +244,7 @@ class ReporteController extends Controller
                         ->orderby('primer_nombre', 'ASC');
                 }
 
-                $result = $dato->get();
+                $result = $dato;
                 break;
             case 1:
                 ////4 SELECTORES EN TODOS
@@ -272,12 +272,12 @@ class ReporteController extends Controller
                         ->WhereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                ///ESTATUS POSEE DATOS                
+                ///ESTATUS POSEE DATOS
                 if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->WhereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                //// GERENCIA Y ESTATUS POSEE DATOS 
+                //// GERENCIA Y ESTATUS POSEE DATOS
                 if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->where('area_trabajo_id', $request->area_trabajo)
                         ->WhereIn('estatus_id', $request->estatus)
@@ -289,7 +289,7 @@ class ReporteController extends Controller
                         ->WhereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                $result = $dato->get();
+                $result = $dato;
                 break;
             default:
                 ///retorna el array vacio, no posee permisos.
@@ -299,10 +299,10 @@ class ReporteController extends Controller
         }
         switch (\Auth::user()->haspermission('personal.cecos.autorice')) {
             case true;
-                return Excel::download(new PersonalCecosExport($result), 'Reporte de personal con CECOS ' . $date->format('d-m-Y') . '.csv');
+                return (new PersonalCecosExport($result))->toCsvStreamResponse('Reporte de personal con CECOS ' . $date->format('d-m-Y') . '.csv');
                 break;
             default:
-                return Excel::download(new PersonalExport($result), 'Reporte de personal DG y DIGA ' . $date->format('d-m-Y') . '.csv');
+                return (new PersonalExport($result))->toCsvStreamResponse('Reporte de personal DG y DIGA ' . $date->format('d-m-Y') . '.csv');
                 break;
         }
     }
@@ -317,7 +317,7 @@ class ReporteController extends Controller
 
     public function createEgresados(request $request)
     {
-
+        $ordenador = "";
         $arrayDate = explode("-", $request->fecha);
         //dd($arrayDate);
         $begin = carbon::createFromFormat('d/m/Y', trim($arrayDate[0]));
@@ -547,15 +547,15 @@ class ReporteController extends Controller
 
                             if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -583,15 +583,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -620,15 +620,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -657,15 +657,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill != null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -698,15 +698,15 @@ class ReporteController extends Controller
 
                             if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -734,15 +734,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -771,15 +771,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -807,15 +807,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill != null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -849,15 +849,15 @@ class ReporteController extends Controller
                             $personal = $carterasPersonal[3];
                             if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -885,15 +885,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -922,15 +922,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -959,15 +959,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill != null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -997,15 +997,15 @@ class ReporteController extends Controller
                         case 1:
                             if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -1032,15 +1032,15 @@ class ReporteController extends Controller
                             if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null) {
 
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -1067,15 +1067,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -1102,15 +1102,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill != null) {
                                 $sql = DB::table('dir_asistencia as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.personal_id = c.personal_id) AS salida")
                                     ->addSelect([
                                         'c.isp_ip',
@@ -1163,15 +1163,15 @@ class ReporteController extends Controller
 
                             if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1193,15 +1193,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1224,15 +1224,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1256,15 +1256,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill != null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1294,15 +1294,15 @@ class ReporteController extends Controller
 
                             if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1318,21 +1318,21 @@ class ReporteController extends Controller
                                     ->leftJoin('dir_skill', 'rec_cursos.skill_id', '=', 'dir_skill.id')
                                     ->join('dir_area_trabajo', 'rec_cursos.area_trabajo_id', '=', 'dir_area_trabajo.id')
                                     ->whereBetween('c.created_at', [$begin, $end])
-                                    ->whereIn('rec_cursos.skill_id', $skillPermisado)
+                                    ->whereIn('rec_cursos.skill_id', $skillsautorize)
                                     ->groupBy('fecha', 'c.cedula')
                                     ->orderBy('entrada', 'asc');
                             }
                             if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1349,21 +1349,21 @@ class ReporteController extends Controller
                                     ->join('dir_area_trabajo', 'rec_cursos.area_trabajo_id', '=', 'dir_area_trabajo.id')
                                     ->whereBetween('c.created_at', [$begin, $end])
                                     ->where('rec_cursos.area_trabajo_id', $request->area_trabajo)
-                                    ->whereIn('rec_cursos.skill_id', $skillPermisado)
+                                    ->whereIn('rec_cursos.skill_id', $skillsautorize)
                                     ->groupBy('fecha', 'c.cedula')
                                     ->orderBy('entrada', 'asc');
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1380,21 +1380,21 @@ class ReporteController extends Controller
                                     ->join('dir_area_trabajo', 'rec_cursos.area_trabajo_id', '=', 'dir_area_trabajo.id')
                                     ->whereBetween('c.created_at', [$begin, $end])
                                     ->where('rec_cursos.cartera_id', $request->carteras)
-                                    ->whereIn('rec_cursos.skill_id', $skillPermisado)
+                                    ->whereIn('rec_cursos.skill_id', $skillsautorize)
                                     ->groupBy('fecha', 'c.cedula')
                                     ->orderBy('entrada', 'asc');
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill != null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1419,15 +1419,15 @@ class ReporteController extends Controller
                             if ($request->area_trabajo == null && $request->carteras == null && $request->skill == null) {
 
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1449,15 +1449,15 @@ class ReporteController extends Controller
                             if ($request->area_trabajo != null && $request->carteras == null && $request->skill == null) {
 
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1479,15 +1479,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill == null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',
@@ -1510,15 +1510,15 @@ class ReporteController extends Controller
                             }
                             if ($request->area_trabajo != null && $request->carteras != null && $request->skill != null) {
                                 $sql = DB::table('dir_asistencia_recepcion as c')
-                                    ->selectRaw("DATE(c.created_at) AS fecha, 
+                                    ->selectRaw("DATE(c.created_at) AS fecha,
                             COUNT(1) AS escaneo,
-                            (SELECT MIN(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MIN(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS entrada,
-                            (SELECT MAX(b.created_at) 
-                             FROM dir_asistencia_recepcion AS b 
-                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d') 
+                            (SELECT MAX(b.created_at)
+                             FROM dir_asistencia_recepcion AS b
+                             WHERE DATE_FORMAT(b.created_at, '%Y-%m-%d') = DATE_FORMAT(c.created_at, '%Y-%m-%d')
                                AND b.cedula = c.cedula) AS salida")
                                     ->addSelect([
                                         'c.nombres',

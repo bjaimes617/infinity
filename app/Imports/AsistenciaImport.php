@@ -145,8 +145,8 @@ class AsistenciaImport implements ToCollection, WithHeadingRow, WithValidation
             'tipo' => function ($attribute, $value, $onFailure) {
                 if (trim($value) == "") {
                     $onFailure('el tipo de prefijo es obligatorio.');
-                } else if (strlen($value) > 3 || (strlen($value) < 2)) {
-                    $onFailure('Debe utilizar los prefijos VAC, SSO, PNR o PR en el campo tipo');
+                } else if (strlen($value) > 3 || (strlen($value) < 1)) {
+                    $onFailure('Debe utilizar los prefijos VAC, SSO, PNR, A o PR en el campo tipo');
                 }
             },
             'Observaciones' => function ($attribute, $value, $onFailure) {

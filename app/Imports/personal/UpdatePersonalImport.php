@@ -5,6 +5,8 @@ namespace App\Imports\personal;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+
 use App\Models\personal\PersonalModel;
 use App\Models\personal\AreatrabajoModel;
 use App\Models\personal\CarteraModel;
@@ -18,9 +20,12 @@ use App\Models\personal\CentroCostoAsignadoModel;
 use App\Models\personal\BancosModels;
 use App\Models\personal\PermisosCarteraModel;
 use App\Models\personal\EgresadosModel;
+use App\Models\personal\ParentescoModel;
+use App\Models\personal\PatologiasModel;
 use App\Models\personal\HistoricoPersonalModel;
 use App\Models\personal\SedeModel;
 use App\Models\personal\MotivosEgresosModel;
+
 use App\Models\asistencia\AsistenciaOperativaModel;
 use App\Models\RegionesModel;
 use App\Models\EstadosModel;
@@ -49,6 +54,8 @@ class UpdatePersonalImport implements ToCollection, WithHeadingRow, WithValidati
         $this->nacademicos = config('app.especialidad');
         $this->horariolab = config('app.horariolaboral');
         $this->contractual = config('app.contractual');
+        $this->parentesco = ParentescoModel::pluck('id','parentesco')->toarray();
+        $this->patologias = PatologiasModel::pluck('id','patologia')->toarray();
     }
 
     public function collection(Collection $rows)
@@ -192,6 +199,20 @@ class UpdatePersonalImport implements ToCollection, WithHeadingRow, WithValidati
                 $historial->fecha_egreso            = $objPersonal->fecha_egreso;
                 $historial->motivo_egreso           = $objPersonal->motivo_egreso;
                 $historial->estatus_id              = $objPersonal->estatus_id;
+
+                $historial->contacto1_personal    = $objPersonal->contacto1_personal;
+                $historial->contacto1_parentesco  = $objPersonal->contacto1_parentesco;
+                $historial->contacto1_telefono    = $objPersonal->contacto1_telefono;
+
+                $historial->contacto2_personal    = $objPersonal->contacto2_personal;
+                $historial->contacto2_parentesco  = $objPersonal->contacto2_parentesco;
+                $historial->contacto2_telefono    = $objPersonal->contacto2_telefono;
+
+                $historial->contacto3_personal    = $objPersonal->contacto3_personal;
+                $historial->contacto3_parentesco  = $objPersonal->contacto3_parentesco;
+                $historial->contacto3_telefono    = $objPersonal->contacto3_telefono;
+
+                $historial->patologias              = $objPersonal->patologias;
 
                 $historial->vacaciones_init = $objPersonal->vacaciones_init;
                 $historial->vacaciones_end = $objPersonal->vacaciones_end;
@@ -473,6 +494,75 @@ class UpdatePersonalImport implements ToCollection, WithHeadingRow, WithValidati
                     $objPersonal->todoticket_integral = strtolower($row['integral']) == "si" ? 1 : 0;
                 }
 
+                if (!empty($row["contacto_emergencia_1"])){
+                     $objPersonal->contacto1_personal = ucwords(strtolower(trim($row['contacto_emergencia_1'])));
+                }
+
+                if (!empty($row["parentesco_1"])){
+
+                     $objPersonal->contacto1_parentesco = $this->parentesco[$row["parentesco_1"]];
+                }
+                if (!empty($row["telefono_contacto_1"])){
+                     $objPersonal->contacto1_telefono = ucwords(strtolower(trim($row['telefono_contacto_1'])));
+                }
+
+                if (!empty($row["contacto_emergencia_2"])){
+                     $objPersonal->contacto2_personal = ucwords(strtolower(trim($row['contacto_emergencia_2'])));
+                }
+                if (!empty($row["parentesco_2"])){
+                     $objPersonal->contacto2_parentesco = $this->parentesco[$row['parentesco_2']];
+                }
+                if (!empty($row["telefono_contacto_2"])){
+                     $objPersonal->contacto2_telefono = ucwords(strtolower(trim($row['telefono_contacto_2'])));
+                }
+
+                if (!empty($row["contacto_emergencia_3"])){
+                     $objPersonal->contacto3_personal = ucwords(strtolower(trim($row['contacto_emergencia_3'])));
+                }
+                if (!empty($row["parentesco_3"])){
+                     $objPersonal->contacto3_parentesco = $this->parentesco[$row["parentesco_3"]];
+                }
+                if (!empty($row["telefono_contacto_3"])){
+                     $objPersonal->contacto3_telefono = ucwords(strtolower(trim($row['telefono_contacto_3'])));
+                }
+
+                $patalogiasjson = json_decode($objPersonal->patologias ?? '[]', true);
+                $patalogiasjson = is_array($patalogiasjson) ? $patalogiasjson : [];
+                $actualizoPatologias = false;
+
+                foreach ($this->patologias as $nombrePatologia => $patologiaId)
+                {
+                    $colKey = Str::slug($nombrePatologia, '_');
+
+                    if (!isset($row[$colKey]) || trim((string) $row[$colKey]) === '')
+                    {
+                        continue;
+                    }
+
+                    $valor = mb_strtolower(trim((string) $row[$colKey]), 'UTF-8');
+                    $actualizoPatologias = true;
+
+                    if (in_array($valor, ['si', 'sí'], true))
+                    {
+                        $obsKey = 'observacion_' . $colKey;
+                        $observacion = isset($row[$obsKey]) ? trim((string) $row[$obsKey]) : '';
+
+                        $patalogiasjson[$patologiaId] = [
+                            'value'       => 'on',
+                            'medicamento' => $observacion !== '' ? $observacion : null,
+                        ];
+                    }
+                    elseif ($valor === 'no')
+                    {
+                        unset($patalogiasjson[$patologiaId]);
+                    }
+                }
+
+                if ($actualizoPatologias)
+                {
+                    $objPersonal->patologias = json_encode($patalogiasjson, JSON_UNESCAPED_UNICODE);
+                }
+
                 if (!empty($row['contrato1']))
                 {
 
@@ -500,7 +590,7 @@ class UpdatePersonalImport implements ToCollection, WithHeadingRow, WithValidati
                 if (!empty($row['situacion_contractual']))
                 {
 
-                    // $situacionContractual = array_search(ucwords(strtolower($row['situacion_contractual'])),$this->contractual);                    
+                    // $situacionContractual = array_search(ucwords(strtolower($row['situacion_contractual'])),$this->contractual);
                     switch (ucwords(strtolower($row['situacion_contractual'])))
                     {
                         case 'Contratado':
@@ -578,7 +668,7 @@ class UpdatePersonalImport implements ToCollection, WithHeadingRow, WithValidati
                     /// Tengo permisos para editar CECOS
                     if ($row["cod_ceco"] != "" && $row["porcentajes"] != "" || $row["cod_ceco"] != null && $row["porcentajes"] != null)
                     {
-                        ///columnas tienen datos   
+                        ///columnas tienen datos
                         $cods = explode("|", $row["cod_ceco"]);
                         $porcentajes = explode("|", $row["porcentajes"]);
                         CentroCostoAsignadoModel::where('personal_id', $objPersonal->id)->delete();
@@ -629,7 +719,7 @@ class UpdatePersonalImport implements ToCollection, WithHeadingRow, WithValidati
                 }
                 else
                 {
-                    /// no tengo permisos para editar CEcos                   
+                    /// no tengo permisos para editar CEcos
                     $verifiSkill = SkillModels::find($objPersonal->skill_id);
                     if ($verifiSkill->cod_ceco != "00000" || $verifiSkill->cod_ceco == null)
                     {
@@ -1104,6 +1194,34 @@ class UpdatePersonalImport implements ToCollection, WithHeadingRow, WithValidati
                     if (!in_array(trim($value), $estatus))
                     {
                         $onFailure('El estatus del carnet es invalido.');
+                    }
+                }
+            },
+            'parentesco-1' => function ($attribute, $value, $onFailure)
+            {
+                if (trim($value) != "")
+                {
+                    if (!in_array(trim($value), $this->parentesco))
+                    {
+                        $onFailure('El Parentesco ingresado no es Correcto');
+                    }
+                }
+            },'Parentesco-2' => function ($attribute, $value, $onFailure)
+            {
+                if (trim($value) != "")
+                {
+                    if (!in_array(trim($value), $this->parentesco))
+                    {
+                        $onFailure('El Parentesco 2 ingresado no es Correcto');
+                    }
+                }
+            },'Parentesco-3' => function ($attribute, $value, $onFailure)
+            {
+                if (trim($value) != "")
+                {
+                    if (!in_array(trim($value), $this->parentesco))
+                    {
+                        $onFailure('El Parentesco 3 ingresado no es Correcto');
                     }
                 }
             }

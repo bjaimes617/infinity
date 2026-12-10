@@ -63,13 +63,13 @@ class ReplicaExpedientesDiarios extends Command
             $mes = $fechaactual->copy()->subdays(1)->format('m');
             $anio = $fechaactual->copy()->subdays(1)->format('Y');
 
-            $result = PersonalModel::where('area_trabajo_id', '2')->orderby('primer_nombre', 'ASC')->cursor();
+            $result = PersonalModel::where('area_trabajo_id', '2')->orderby('primer_nombre', 'ASC');
 
             $filePath = $anio . '/' . $mes . '/' . $anio . '_' . $mes . '_' . $dia . '_ReplicaExpedientesDiarios.csv';
             if (!Storage::disk('replicalp')->exists($filePath)) {
                 // Forzamos visibilidad pública si necesitas que otros usuarios o procesos los lean fácilmente,
                 // o mantenemos la lógica asegurando que el directorio tenga permisos correctos.
-                Excel::store(new PersonalCecosExport($result), $filePath, 'replicalp');
+                (new PersonalCecosExport($result))->storeCsv($filePath, 'replicalp');
                 Log::info("[replicaExpedientesDiarios] Replica de expedientes diarios finalizada ");
                 $this->info('Replica de expedientes diarios finalizada');
                 return true;

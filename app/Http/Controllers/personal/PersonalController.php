@@ -24,6 +24,8 @@ use App\Models\personal\BlacklistModel;
 use App\Models\personal\HistoricoPersonalModel;
 use App\Models\personal\SedeModel;
 use App\Models\personal\MotivosEgresosModel;
+use App\Models\personal\PatologiasModel;
+use App\Models\personal\ParentescoModel;
 use App\Models\RegionModel;
 use App\Models\EstadosModel;
 use App\Models\CiudadesModel;
@@ -70,24 +72,18 @@ class PersonalController extends Controller
     public function Imagesave($file)
     {
         $name_file = time() . '_' . $file->getClientOriginalName();
-        if (\Storage::disk('personal')->put($name_file, file_get_contents($file->getRealPath())))
-        {
+        if (\Storage::disk('personal')->put($name_file, file_get_contents($file->getRealPath()))) {
             return $name_file;
-        }
-        else
-        {
+        } else {
             return false;
         }
     }
 
     public function deleteImg($nombre_imagen)
     {
-        if (\Storage::disk('personal')->delete($nombre_imagen))
-        {
+        if (\Storage::disk('personal')->delete($nombre_imagen)) {
             return true;
-        }
-        else
-        {
+        } else {
             return false;
         }
     }
@@ -103,12 +99,9 @@ class PersonalController extends Controller
         $estatus = EstatusModel::where('group_module', 'R')->get();
         $nivel = PoliceEstructure::VerifiedNivelPermissions($user);
 
-        if ($nivel)
-        {
+        if ($nivel) {
             $areas = PoliceEstructure::VerifiedGerenciasPermissions($nivel, $user);
-        }
-        else
-        {
+        } else {
 
             return abort(403, "No cuenta con los Nivel necesario para acceder a estos recursos.");
         }
@@ -135,6 +128,8 @@ class PersonalController extends Controller
         $banco = BancosModels::where('estatus_id', 1)->orderby('bancos', 'ASC')->get();
         ///rolo para activar usuarios de asistencia
         $rol = Role::where('slug', 'like', '%operativa%')->orWhere('slug', 'like', 'cursos%')->get();
+        $patologias = PatologiasModel::where('active', 1)->get();
+        $parentescos = ParentescoModel::where('active', 1)->get();
 
         return view('personal.personal.create')->with([
             "gerente" => $gerente,
@@ -155,6 +150,8 @@ class PersonalController extends Controller
             "hijo" => $this->hijo,
             "jornadas" => $this->jornadas,
             "banco" => $banco,
+            "patologias" => $patologias,
+            "parentescos" => $parentescos,
             "roles" => $rol,
             "tiemposContrato" => $this->tiemposContrato,
             "region" => $region,
@@ -193,8 +190,7 @@ class PersonalController extends Controller
          *   2: Personal solo por asignados
          *   1: todos los registros
          */
-        switch ($nivel)
-        {
+        switch ($nivel) {
             case 4:
                 ///Ubicamos los Id de todo el personal que tiene asignado
                 $idPersonals = PoliceEstructure::PersonalAsignaded($user->cedula);
@@ -202,8 +198,7 @@ class PersonalController extends Controller
                 $carteraPermisada = $user->RelationPermisos()->groupby('cartera_id')->pluck('cartera_id');
                 $skillPermisado = $user->RelationPermisos()->groupby('skill_id')->pluck('skill_id');
 
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
 
                     $result = $dato->wherein('id', $idPersonals)
                         ->whereIn('cartera_id', $carteraPermisada)
@@ -211,8 +206,7 @@ class PersonalController extends Controller
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ////GERENCIA TIENE DATOS PERO ESTATUS NO
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
 
                     $result = $dato->wherein('id', $idPersonals)
                         ->where('area_trabajo_id', $request->area)
@@ -221,8 +215,7 @@ class PersonalController extends Controller
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ////GERENCIA CARTERA TIENEN DATOS PERO ESTATUS NO
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null) {
 
                     $result = $dato->wherein('id', $idPersonals)
                         ->where('cartera_id', $request->cartera)
@@ -230,24 +223,21 @@ class PersonalController extends Controller
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ////GERENCIA CARTERA Y SKILL TIENEN DATOS PERO ESTATUS NO
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null) {
 
                     $result = $dato->wherein('id', $idPersonals)
                         ->where('skill_id', $request->skill)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ///TODOS LOS SELECTORES POSEEN DATOS
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null) {
                     $result = $dato->wherein('id', $idPersonals)
                         ->where('skill_id', $request->skill)
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ///ESTATUS POSEE DATOS
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
 
                     $result = $dato->wherein('id', $idPersonals)
                         ->whereIn('cartera_id', $carteraPermisada)
@@ -256,8 +246,7 @@ class PersonalController extends Controller
                         ->orderby('primer_nombre', 'ASC');
                 }
                 //// GERENCIA Y ESTATUS POSEE DATOS
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->wherein('id', $idPersonals)
                         ->where('area_trabajo_id', $request->area)
                         ->whereIn('skill_id', $skillPermisado)
@@ -265,8 +254,7 @@ class PersonalController extends Controller
                         ->orderby('primer_nombre', 'ASC');
                 }
                 /// GERENCIA, UNIDAD Y ESTATUS POSEEN DATOS.
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null) {
 
                     $result = $dato->wherein('id', $idPersonals)
                         ->where('cartera_id', $request->cartera)
@@ -281,43 +269,35 @@ class PersonalController extends Controller
                 $skillsautorize = $user->RelationPermisos()->groupby('skill_id')->pluck('skill_id');
 
                 ///SELECTORES EN TODOS
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->WhereIn('skill_id', $skillsautorize)->orderby('primer_nombre', 'ASC');
                 }
                 /// DATOS EN GERENCIA Y SELECTORES EN TODOS
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->where('area_trabajo_id', $request->area)->WhereIn('cartera_id', $carterasautorize)->orderby('primer_nombre', 'ASC');
                 }
                 /// DATOS EN GERENCIA Y UNIDAD EL RESTO EN TODOS
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->where('cartera_id', $request->cartera)->WhereIn('skill_id', $skillsautorize)->orderby('primer_nombre', 'ASC');
                 }
                 ///DATOS ENGERENCIA, UNIDAD Y SKIL Y ESTATUS EN TODOS
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null) {
                     $result = $dato->where('cartera_id', $request->cartera)->Where('skill_id', $request->skill)->orderby('primer_nombre', 'ASC');
                 }
                 //DATOS EN TODOS LOS SELECTORES
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null) {
                     $result = $dato->where('cartera_id', $request->cartera)->Where('skill_id', $request->skill)->whereIn('estatus_id', $request->estatus)->orderby('primer_nombre', 'ASC');
                 }
                 ///DATOS SOLO EN ESTATUS
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->wherein('skill_id', $skillsautorize)->whereIn('estatus_id', $request->estatus)->orderby('primer_nombre', 'ASC');
                 }
                 ///DATOS EN GERENCIA Y ESTATUS
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->where('area_trabajo_id', $request->area)->WhereIn('cartera_id', $carterasautorize)->whereIn('estatus_id', $request->estatus)->orderby('primer_nombre', 'ASC');
                 }
                 ///DATOS EN GERENCIA Y UNIDAD Y EN ESTATUS
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->where('cartera_id', $request->cartera)->WhereIn('skill_id', $skillsautorize)->whereIn('estatus_id', $request->estatus)->orderby('primer_nombre', 'ASC');
                 }
                 //  $result = $dato->get();
@@ -329,29 +309,25 @@ class PersonalController extends Controller
                 $skills = $carterasPersonal[2];
                 $personal = $carterasPersonal[3];
 
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->whereIn('id', $personal)
                         ->wherein('skill_id', $skills)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->whereIn('id', $personal)
                         ->where('area_trabajo_id', $request->area)
                         ->wherein('skill_id', $skills)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->whereIn('id', $personal)
                         ->where('area_trabajo_id', $request->area)
                         ->where('cartera_id', $request->cartera)
                         ->wherein('skill_id', $skills)
                         ->orderby('primer_nombre', 'ASC');
                 }
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null) {
                     $result = $dato->whereIn('id', $personal)
                         ->where('area_trabajo_id', $request->area)
                         ->where('cartera_id', $request->cartera)
@@ -360,8 +336,7 @@ class PersonalController extends Controller
                 }
 
                 ///TODOS LOS SELECTORES POSEEN DATOS
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null) {
                     $result = $dato->whereIn('id', $personal)
                         ->where('area_trabajo_id', $request->area)
                         ->where('cartera_id', $request->cartera)
@@ -370,24 +345,21 @@ class PersonalController extends Controller
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ///ESTATUS POSEE DATOS
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->whereIn('id', $personal)
                         ->wherein('skill_id', $skills)
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 //// GERENCIA Y ESTATUS POSEE DATOS
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->whereIn('id', $personal)
                         ->where('area_trabajo_id', $request->area)
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 /// GERENCIA, UNIDAD Y ESTATUS POSEEN DATOS.
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->whereIn('id', $personal)
                         ->where('area_trabajo_id', $request->area)
                         ->where('cartera_id', $request->cartera)
@@ -399,51 +371,43 @@ class PersonalController extends Controller
                 break;
             case 1:
                 ////4 SELECTORES EN TODOS
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->orderby('primer_nombre', 'ASC');
                 }
                 ////GERENCIA TIENE DATOS PERO ESTATUS NO
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->where('area_trabajo_id', $request->area)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ////GERENCIA CARTERA TIENEN DATOS PERO ESTATUS NO
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus == null) {
                     $result = $dato->where('cartera_id', $request->cartera)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ////GERENCIA CARTERA Y SKILL TIENEN DATOS PERO ESTATUS NO
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus == null) {
                     $result = $dato->where('skill_id', $request->skill)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ///TODOS LOS SELECTORES POSEEN DATOS
-                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill != null && $request->estatus != null) {
                     $result = $dato->where('skill_id', $request->skill)
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 ///ESTATUS POSEE DATOS
-                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area == null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 //// GERENCIA Y ESTATUS POSEE DATOS
-                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera == null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->where('area_trabajo_id', $request->area)
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
                 }
                 /// GERENCIA, UNIDAD Y ESTATUS POSEEN DATOS.
-                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null)
-                {
+                if ($request->area != null && $request->cartera != null && $request->skill == null && $request->estatus != null) {
                     $result = $dato->where('cartera_id', $request->cartera)
                         ->whereIn('estatus_id', $request->estatus)
                         ->orderby('primer_nombre', 'ASC');
@@ -460,15 +424,13 @@ class PersonalController extends Controller
         $permisosPersonal["historico"] = $user->hasPermission('personal.historial.actualizacion');
         $permisosPersonal["remover"] = $user->hasPermission('personal.remove');
 
-        $dato->chunk(1000, function ($result) use (&$data, &$permisosPersonal)
-        {
+        $dato->chunk(1000, function ($result) use (&$data, &$permisosPersonal) {
             $deleteHtml = '';
             $editHtml = '';
             $viewHtml = '';
             $historialHtml = '';
 
-            foreach ($result as $datos)
-            {
+            foreach ($result as $datos) {
                 $row["id"] = $datos->id;
                 $row["cedula"] = $datos->cedula_empleado;
                 $row["nombres"] = ucwords(strtolower($datos->nombre));
@@ -485,24 +447,21 @@ class PersonalController extends Controller
                       <i class="fa fa-eye"></i>
                 </a>';
 
-                if ($permisosPersonal["edit"])
-                {
+                if ($permisosPersonal["edit"]) {
                     $editHtml = '
                     <a href="' . route('personal.edit', $datos->id) . '" target="_blank" class="btn btn-sm btn-primary" data-toggle="tooltip" data-placement="top" title="Editar">
                         <i class="fa fa-edit"></i>
                     </a>';
                 }
 
-                if ($permisosPersonal["historico"])
-                {
+                if ($permisosPersonal["historico"]) {
                     $historialHtml = '
                     <a href="' . route('historial.personal', $datos->id) . '" target="_blank" class="btn btn-sm btn-secondary" data-toggle="tooltip" data-placement="top" title="Ver Historial">
                         <i class="fa fa-list"></i>
                     </a>';
                 }
 
-                if ($permisosPersonal["remover"])
-                {
+                if ($permisosPersonal["remover"]) {
                     $deleteHtml = '
                     <a href="' . route('personal.remove', $datos->id) . '" class="btn btn-sm btn-danger" data-toggle="tooltip" data-placement="top" title="Remover">
                         <i class="fa fa-trash"</i>
@@ -519,20 +478,15 @@ class PersonalController extends Controller
 
     public function store(Request $request)
     {
-
-        try
-        {
+        //dd($request->all());
+        try {
             $objPersonal = new PersonalModel();
             $valid = true;
-            if (!empty($request->image))
-            {
+            if (!empty($request->image)) {
                 $name_file = $this->Imagesave($request->image);
-                if ($name_file)
-                {
+                if ($name_file) {
                     $objPersonal->image = $name_file;
-                }
-                else
-                {
+                } else {
                     $valid = false;
                 }
             }
@@ -560,8 +514,34 @@ class PersonalController extends Controller
             $objPersonal->sector = $request->sector;
             $objPersonal->direccion = $request->direccion;
 
-            switch ($request->activetransporte)
-            {
+            $objPersonal->contacto1_personal    = ucfirst(strtolower($request->emergencia1));
+            $objPersonal->contacto1_parentesco  = $request->parentesco1;
+            $objPersonal->contacto1_telefono    = $request->telefonoemergencia1;
+
+            $objPersonal->contacto2_personal    = ucfirst(strtolower($request->emergencia2));
+            $objPersonal->contacto2_parentesco  = $request->parentesco2;
+            $objPersonal->contacto2_telefono    = $request->telefonoemergencia3;
+
+            $objPersonal->contacto3_personal    = ucfirst(strtolower($request->emergencia3));
+            $objPersonal->contacto3_parentesco  = $request->parentesco3;
+            $objPersonal->contacto3_telefono    = $request->telefonoemergencia3;
+
+            $patalogiasjson = array();
+
+            $patologias = PatologiasModel::all();
+            foreach ($patologias as $patologia) {
+                if ($request->input('patologia_id' . $patologia->id)) {
+
+                    $patalogiasjson[$patologia->id] = array(
+                        "value" => $request->input('patologia_id' . $patologia->id),
+                        "medicamento" => $request->input('medicamento' . $patologia->id)
+                    );
+                }
+            }
+
+            $objPersonal->patologias = json_encode($patalogiasjson);
+
+            switch ($request->activetransporte) {
                 case "on":
                     $objPersonal->activetransporte = 1;
                     $objPersonal->htransporte = $request->htransporte;
@@ -592,12 +572,9 @@ class PersonalController extends Controller
             $objPersonal->horario_operativo = $request->horario;
             $objPersonal->jornada = $request->jornada;
 
-            if (in_array($request->horario, [1, 2, 3, 4, 5]))
-            {
+            if (in_array($request->horario, [1, 2, 3, 4, 5])) {
                 $objPersonal->turno = "AM";
-            }
-            else
-            {
+            } else {
                 $objPersonal->turno = "PM";
             }
             // date("H:i:s", strtotime($request->hentrada));
@@ -617,13 +594,10 @@ class PersonalController extends Controller
             $objPersonal->contrato_1 = Carbon::createFromFormat('d/m/Y', $request->contrato1)->format('Y-m-d');
             $objPersonal->finalizacion_1 = Carbon::createFromFormat('d/m/Y', $request->finalcontrato1)->format('Y-m-d');
 
-            if (!empty($request->contrato2))
-            {
+            if (!empty($request->contrato2)) {
                 $objPersonal->contrato_2 = Carbon::createFromFormat('d/m/Y', $request->contrato2)->format('Y-m-d');
                 $objPersonal->finalizacion_2 = Carbon::createFromFormat('d/m/Y', $request->finalcontrato2)->format('Y-m-d');
-            }
-            else
-            {
+            } else {
                 $objPersonal->contrato_2 = null;
             }
 
@@ -634,8 +608,7 @@ class PersonalController extends Controller
 
             $id = $objPersonal->id;
 
-            switch ($request->fegreso)
-            {
+            switch ($request->fegreso) {
                 case null:
                     $objPersonal->fecha_egreso = null;
                     $objPersonal->motivo_egreso = null;
@@ -647,8 +620,7 @@ class PersonalController extends Controller
                     $objPersonal->motivo_egreso = ucfirst(strtolower($request->motivoegreso));
                     $objPersonal->observaciones_egreso = ucfirst(strtolower($request->observaciones_egreso));
 
-                    if (!EgresadosModel::where('fecha', $egreso)->where('dir_personal_id', $id)->exists())
-                    {
+                    if (!EgresadosModel::where('fecha', $egreso)->where('dir_personal_id', $id)->exists()) {
                         $nuevo_egreso = new EgresadosModel();
                         $nuevo_egreso->fecha = $egreso;
                         $nuevo_egreso->motivo = ucwords(strtolower($request->motivoegreso));
@@ -663,19 +635,16 @@ class PersonalController extends Controller
                     AsistenciaOperativaModel::where('personal_id', $id)
                         ->whereBetween('created_at', array("$egreso 00:00:01", date('Y-m-d H:m:s', strtotime(now()))))->delete();
 
-                    if (env('ACTIVE_DISBLED_AUTOSERVICIOS'))
-                    {
+                    if (env('ACTIVE_DISBLED_AUTOSERVICIOS')) {
                         $bashurl = "URL_DISBLED_AUTOSERVICIOS";
                         $api = new ApiCheckautoservicios($bashurl, $objPersonal->cedula_empleado);
                         $api->CheckInfinityPersonal();
                         ///va contra autoservicios y verifica elimina el usuario si existe
                     }
 
-                    switch ($request->recontratar)
-                    {
+                    switch ($request->recontratar) {
                         case null:
-                            if (!BlacklistModel::where('cedula_empleado', $request->cedula_empleado)->exists())
-                            {
+                            if (!BlacklistModel::where('cedula_empleado', $request->cedula_empleado)->exists()) {
                                 $blacklist = new BlacklistModel();
                                 $blacklist->cedula_empleado = $request->cedula_empleado;
                                 $blacklist->primer_nombre = ucfirst(strtolower($request->pnombre));
@@ -691,14 +660,12 @@ class PersonalController extends Controller
             }
             $objPersonal->save();
             ////SWITCH SPARA GUARDAR LOS PORCENTAJES DE LOS CECOS
-            switch (\Auth::user()->haspermission('personal.cecos.autorice'))
-            {
+            switch (\Auth::user()->haspermission('personal.cecos.autorice')) {
                 case true:
                     /// almaceno los porcentajes suministrados en un array separadado por coma
                     $porcentajes = explode(",", $request->porcentaje);
                     $i = 0;
-                    foreach ($request->ceco as $centro)
-                    {
+                    foreach ($request->ceco as $centro) {
                         $areas = new CentroCostoAsignadoModel();
                         $areas->personal_id = $objPersonal->id;
                         $areas->cartera_id = $objPersonal->cartera_id;
@@ -709,8 +676,7 @@ class PersonalController extends Controller
                     }
                     break;
                 default:
-                    foreach ($request->ceco as $centro)
-                    {
+                    foreach ($request->ceco as $centro) {
                         $areas = new CentroCostoAsignadoModel();
                         $areas->personal_id = $objPersonal->id;
                         $areas->cartera_id = $objPersonal->cartera_id;
@@ -721,11 +687,9 @@ class PersonalController extends Controller
                     break;
             }
 
-            switch ($request->useractive)
-            {
+            switch ($request->useractive) {
                 case "on":
-                    if ($objPersonal->RelationUser == null)
-                    {
+                    if ($objPersonal->RelationUser == null) {
                         $password = "directagroup";
                         $user = new User();
                         $user->name = ucfirst(strtolower($request->name));
@@ -750,9 +714,7 @@ class PersonalController extends Controller
 
             \Session::flash('success', 'El Expediente personal fue almacenado exitosamente.');
             return redirect(route('personal.add'));
-        }
-        catch (\Exception $e)
-        {
+        } catch (\Exception $e) {
             \Session::flash('error', "Ocurrio un problema " . $e->getMessage());
             return back();
         }
@@ -800,29 +762,23 @@ class PersonalController extends Controller
 
         $originblacklist = BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->first();
 
-        if (BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->exists())
-        {
+        if (BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->exists()) {
             $listanegra = "si"; /// true si no hay resultados
-        }
-        else
-        {
+        } else {
             $listanegra = "no"; /// false si hay registros
         }
-        if ($personal->RelationUser == null)
-        {
+        if ($personal->RelationUser == null) {
             $autorice = false; /// no tiene usuario relacionado
             $rolactive = 0;
-        }
-        else if ($personal->RelationUser != null && in_array($personal->RelationUser->roles()->first()->id, $asisop))
-        {
+        } else if ($personal->RelationUser != null && in_array($personal->RelationUser->roles()->first()->id, $asisop)) {
             $autorice = true; /// tiene usuario pero es de asistencia y curso
             $rolactive = 1;
-        }
-        else
-        {
+        } else {
             $autorice = false; /// tiene usuario pero con otro roll
             $rolactive = 2;
         }
+        $patologias = PatologiasModel::where('active', 1)->get();
+        $parentescos = ParentescoModel::where('active', 1)->get();
         //dd($styleVacaciones);
         return view('personal.personal.editar')
             ->with([
@@ -857,6 +813,8 @@ class PersonalController extends Controller
                 "ciudad" => $ciudad,
                 "estado" => $estado,
                 "region" => $region,
+                "patologias" => $patologias,
+                "parentescos" => $parentescos,
                 "tiemposContrato" => $this->tiemposContrato,
                 "motivoegreso" => $this->motivosEgresos,
             ]);
@@ -903,29 +861,24 @@ class PersonalController extends Controller
 
         $originblacklist = BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->first();
 
-        if (BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->exists())
-        {
+        if (BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->exists()) {
             $listanegra = "si"; /// true si no hay resultados
-        }
-        else
-        {
+        } else {
             $listanegra = "no"; /// false si hay registros
         }
-        if ($personal->RelationUser == null)
-        {
+        if ($personal->RelationUser == null) {
             $autorice = false; /// no tiene usuario relacionado
             $rolactive = 0;
-        }
-        else if ($personal->RelationUser != null && in_array($personal->RelationUser->roles()->first()->id, $asisop))
-        {
+        } else if ($personal->RelationUser != null && in_array($personal->RelationUser->roles()->first()->id, $asisop)) {
             $autorice = true; /// tiene usuario pero es de asistencia y curso
             $rolactive = 1;
-        }
-        else
-        {
+        } else {
             $autorice = false; /// tiene usuario pero con otro roll
             $rolactive = 2;
         }
+
+        $patologias = PatologiasModel::where('active', 1)->get();
+        $parentescos = ParentescoModel::where('active', 1)->get();
 
         return view('personal.personal.view')
             ->with([
@@ -960,6 +913,8 @@ class PersonalController extends Controller
                 "ciudad" => $ciudad,
                 "estado" => $estado,
                 "region" => $region,
+                "patologias" => $patologias,
+                "parentescos" => $parentescos,
                 "tiemposContrato" => $this->tiemposContrato,
                 "motivoegreso" => $this->motivosEgresos
             ])->render();
@@ -1006,6 +961,20 @@ class PersonalController extends Controller
         $historial->cuenta_bancaria = $objPersonal->cuenta_bancaria;
         $historial->todoticket_integral     = $objPersonal->todoticket_integral;
         $historial->todoticket_alimentacion = $objPersonal->todoticket_alimentacion;
+
+        $historial->contacto1_personal    = $objPersonal->contacto1_personal;
+        $historial->contacto1_parentesco  = $objPersonal->contacto1_parentesco;
+        $historial->contacto1_telefono    = $objPersonal->contacto1_telefono;
+
+        $historial->contacto2_personal    = $objPersonal->contacto2_personal;
+        $historial->contacto2_parentesco  = $objPersonal->contacto2_parentesco;
+        $historial->contacto2_telefono    = $objPersonal->contacto2_telefono;
+
+        $historial->contacto3_personal    = $objPersonal->contacto3_personal;
+        $historial->contacto3_parentesco  = $objPersonal->contacto3_parentesco;
+        $historial->contacto3_telefono    = $objPersonal->contacto3_telefono;
+
+        $historial->patologias    = $objPersonal->patologias;
 
         $historial->sede_laboral = $objPersonal->sede_laboral;
         $historial->horario_operativo = $objPersonal->horario_operativo;
@@ -1054,10 +1023,8 @@ class PersonalController extends Controller
         // Verificar cambios realizados
         $changedFields = $objPersonal->getDirty(); // Obtiene los campos que fueron modificados
         // Antes de guardar, puedes inspeccionar qué ha cambiado
-        if (!empty($changedFields))
-        {
-            foreach ($changedFields as $field => $newValue)
-            {
+        if (!empty($changedFields)) {
+            foreach ($changedFields as $field => $newValue) {
                 $oldValue = $oldValues[$field] ?? null;
                 $nuevos_valores[$field] = $newValue;
                 $valores_alt[] = $field;
@@ -1079,14 +1046,11 @@ class PersonalController extends Controller
         $objPersonal = PersonalModel::find($id);
         //ANTES DE ACTUALIZAR EL REGISTRO GUARDAMOS UN HISTORIAL DEL MISMO
         $historico = $this->HistoricosStore($objPersonal, $request);
-        try
-        {
-            if ($request->image != null)
-            {
+        try {
+            if ($request->image != null) {
                 $objPersonal->image !== null ?? $this->deleteImg($objPersonal->image);
                 $name_file = $this->Imagesave($request->image);
-                if ($name_file)
-                {
+                if ($name_file) {
                     $objPersonal->image = $name_file;
                 }
             }
@@ -1111,8 +1075,34 @@ class PersonalController extends Controller
             $objPersonal->ciudad_id = in_array($request->sede, ['STV', 'ATENAS']) ? $request->ciudad : 149;
             $objPersonal->sector = $request->sector;
 
-            switch ($request->activetransporte)
-            {
+            $objPersonal->contacto1_personal    = ucfirst(strtolower($request->emergencia1));
+            $objPersonal->contacto1_parentesco  = $request->parentesco1;
+            $objPersonal->contacto1_telefono    = $request->telefonoemergencia1;
+
+            $objPersonal->contacto2_personal    = ucfirst(strtolower($request->emergencia2));
+            $objPersonal->contacto2_parentesco  = $request->parentesco2;
+            $objPersonal->contacto2_telefono    = $request->telefonoemergencia3;
+
+            $objPersonal->contacto3_personal    = ucfirst(strtolower($request->emergencia3));
+            $objPersonal->contacto3_parentesco  = $request->parentesco3;
+            $objPersonal->contacto3_telefono    = $request->telefonoemergencia3;
+
+            $patalogiasjson = array();
+
+            $patologias = PatologiasModel::all();
+            foreach ($patologias as $patologia) {
+                if ($request->input('patologia_id' . $patologia->id)) {
+
+                    $patalogiasjson[$patologia->id] = array(
+                        "value" => $request->input('patologia_id' . $patologia->id),
+                        "medicamento" => $request->input('medicamento' . $patologia->id)
+                    );
+                }
+            }
+
+            $objPersonal->patologias = json_encode($patalogiasjson);
+
+            switch ($request->activetransporte) {
                 case "on":
                     $objPersonal->activetransporte = 1;
                     $objPersonal->htransporte = $request->htransporte;
@@ -1142,8 +1132,7 @@ class PersonalController extends Controller
                     #|| $personal->todoticket_integral == '0'
                     #|| $personal->todoticket_alimentacion == '0'
                 )
-            )
-            {
+            ) {
 
                 $objPersonal->nacionalidad_cuenta   = isset($request->nacionalidad_cuenta) ? $request->nacionalidad_cuenta : $objPersonal->nacionalidad_cuenta;
                 $objPersonal->cedula_titular        = isset($request->cedulatitular) ? $request->cedulatitular : $objPersonal->cedula_titular;
@@ -1158,12 +1147,9 @@ class PersonalController extends Controller
             $objPersonal->horario_operativo = $request->horario;
             $objPersonal->jornada           = $request->jornada;
 
-            if (in_array($request->horario, [1, 2, 3, 4, 5]))
-            {
+            if (in_array($request->horario, [1, 2, 3, 4, 5])) {
                 $objPersonal->turno = "AM";
-            }
-            else
-            {
+            } else {
                 $objPersonal->turno = "PM";
             }
 
@@ -1175,8 +1161,7 @@ class PersonalController extends Controller
             $objPersonal->jefe_inmediato_segundo = $request->jinmediato2 == "0" ? null : $request->jinmediato2;
 
             ///siempre y cuando la gerencia sea operaciones y la cartera cambie almacenamos el dato para los camibos de campaña
-            if ($request->areatrabajo == 2 && $objPersonal->cartera_id != $request->cartera)
-            {
+            if ($request->areatrabajo == 2 && $objPersonal->cartera_id != $request->cartera) {
                 $change = new ChangeCampaingModels();
                 $change->personal_id = $id;
                 $change->area_trabajo_id = $request->areatrabajo;
@@ -1196,13 +1181,10 @@ class PersonalController extends Controller
             $objPersonal->contrato_1 = Carbon::createFromFormat('d/m/Y', $request->contrato1)->format('Y-m-d');
             $objPersonal->finalizacion_1 = Carbon::createFromFormat('d/m/Y', $request->finalcontrato1)->format('Y-m-d');
 
-            if (!empty($request->contrato2))
-            {
+            if (!empty($request->contrato2)) {
                 $objPersonal->contrato_2 = Carbon::createFromFormat('d/m/Y', $request->contrato2)->format('Y-m-d');
                 $objPersonal->finalizacion_2 = Carbon::createFromFormat('d/m/Y', $request->finalcontrato2)->format('Y-m-d');
-            }
-            else
-            {
+            } else {
                 $objPersonal->contrato_2 = null;
                 $objPersonal->finalizacion_2 = null;
             }
@@ -1212,22 +1194,16 @@ class PersonalController extends Controller
 
             $rs = null;
             $nivel = 0;
-            if ($request->status == 1 && $request->fegreso != null)
-            {
+            if ($request->status == 1 && $request->fegreso != null) {
                 $nivel = 1; ///activo
-            }
-            elseif (($request->status == 2 || $request->status == 6) && $request->fegreso != null)
-            {
+            } elseif (($request->status == 2 || $request->status == 6) && $request->fegreso != null) {
                 $nivel = 2; //engresado
-            }
-            elseif ($request->status == 1 && $request->fegreso == null)
-            {
+            } elseif ($request->status == 1 && $request->fegreso == null) {
                 $nivel = 1; ///activo
             }
 
 
-            switch ($nivel)
-            {
+            switch ($nivel) {
                 case 1:
                     $objPersonal->fecha_egreso = null;
                     $objPersonal->motivo_egreso = null;
@@ -1239,8 +1215,7 @@ class PersonalController extends Controller
                     $objPersonal->motivo_egreso = ucfirst(strtolower($request->motivoegreso));
                     $objPersonal->observaciones_egreso = ucfirst(strtolower($request->observaciones_egreso));
 
-                    if (!EgresadosModel::where('fecha', $egreso)->where('dir_personal_id', $id)->exists())
-                    {
+                    if (!EgresadosModel::where('fecha', $egreso)->where('dir_personal_id', $id)->exists()) {
                         $nuevo_egreso = new EgresadosModel();
                         $nuevo_egreso->fecha = $egreso;
                         $nuevo_egreso->motivo = ucwords(strtolower($request->motivoegreso));
@@ -1256,15 +1231,13 @@ class PersonalController extends Controller
                         ->whereBetween('created_at', array("$egreso 00:00:01", date('Y-m-d H:m:s', strtotime(now()))))->delete();
 
                     ///va contra autoservicios y verifica elimina el usuario si existe
-                    if (ENV('ACTIVE_API_AUTOSERVICIOS', false))
-                    {
+                    if (ENV('ACTIVE_API_AUTOSERVICIOS', false)) {
                         $bashurl = "URL_DISBLED_AUTOSERVICIOS";
                         $api = new ApiCheckautoservicios($bashurl, $objPersonal->cedula_empleado);
                         $rs = $api->CheckInfinityPersonal();
                     }
 
-                    switch ($request->recontratar)
-                    {
+                    switch ($request->recontratar) {
                         case null:
                             $blacklist = new BlacklistModel();
                             $blacklist->cedula_empleado = $request->cedula_empleado;
@@ -1284,36 +1257,28 @@ class PersonalController extends Controller
             //para los casos de re ingreso.
             $estatus = [2, 3, 6];
 
-            if (in_array($objPersonal->getrawOriginal('estatus_id'), $estatus) && empty($request->fegreso))
-            {
+            if (in_array($objPersonal->getrawOriginal('estatus_id'), $estatus) && empty($request->fegreso)) {
 
                 $objPersonal->estatus_id = $request->status;
                 $objPersonal->created_at = date('Y-m-d H:i:s', strtotime(now()));
-            }
-            else
-            {
+            } else {
                 $objPersonal->estatus_id = $request->status;
             }
 
 
-            switch (\Auth::user()->haspermission('personal.cecos.autorice'))
-            {
+            switch (\Auth::user()->haspermission('personal.cecos.autorice')) {
                 case true;
                     $objPersonal->RelationCentroCosto()->delete();
                     $i = 0;
                     $porcentajes = explode(",", $request->porcentaje);
-                    foreach ($request->ceco as $centro)
-                    {
+                    foreach ($request->ceco as $centro) {
                         $areas = new CentroCostoAsignadoModel();
                         $areas->personal_id = $objPersonal->id;
                         $areas->cartera_id = $objPersonal->cartera_id;
                         $areas->skill_id = $centro;
-                        if ($porcentajes[0] != null)
-                        {
+                        if ($porcentajes[0] != null) {
                             $areas->porcentaje = $porcentajes[$i];
-                        }
-                        else
-                        {
+                        } else {
                             $areas->porcentaje = null;
                         }
                         $areas->save();
@@ -1324,8 +1289,7 @@ class PersonalController extends Controller
 
                     $objPersonal->RelationCentroCosto()->delete();
 
-                    foreach ($request->ceco as $centro)
-                    {
+                    foreach ($request->ceco as $centro) {
                         $areas = new CentroCostoAsignadoModel();
                         $areas->personal_id = $objPersonal->id;
                         $areas->cartera_id = $objPersonal->cartera_id;
@@ -1335,14 +1299,11 @@ class PersonalController extends Controller
                     break;
             }
             /// $request->rolopactive 0 no posee, 1 si tiene usuario, 2 tiene otro rol
-            switch ($request->rolopactive)
-            {
+            switch ($request->rolopactive) {
                 case 0: /// no posee rol de tipo operativo o no posee usuario
-                    if ($request->useractive == "on")
-                    {
+                    if ($request->useractive == "on") {
                         ////si el usuario no existe y no esta eliminado
-                        if (!User::where('cedula', $objPersonal->cedula_empleado)->withTrashed()->exists())
-                        {
+                        if (!User::where('cedula', $objPersonal->cedula_empleado)->withTrashed()->exists()) {
                             $password = "directagroup";
                             $user = new User();
                             $user->name = ucwords(strtolower($objPersonal->primer_nombre . " " . $objPersonal->primer_apellido));
@@ -1358,9 +1319,7 @@ class PersonalController extends Controller
                             $user->attachRole($request->roles);
                             $objPersonal->user_id = $user->id;
                             $objPersonal->save();
-                        }
-                        else
-                        {
+                        } else {
                             ///en caso que el usuario exista y este eliminado lo restauramos
                             $user = User::where('cedula', $objPersonal->cedula_empleado)->withTrashed()->first();
                             $user->deleted_at = null;
@@ -1374,30 +1333,23 @@ class PersonalController extends Controller
                     }
                     break;
                 case 1: ///  posee rol de tipo operativo y tiene usuario
-                    if ($request->useractive == "on")
-                    {
-                        if ($nivel === 2)
-                        { ///2 si es egresado o bandono
-                            if (User::where('cedula', $objPersonal->cedula_empleado)->exists())
-                            {
+                    if ($request->useractive == "on") {
+                        if ($nivel === 2) { ///2 si es egresado o bandono
+                            if (User::where('cedula', $objPersonal->cedula_empleado)->exists()) {
                                 ///eliminamos los historicos para poder borrar el id usuario asociado al expediente
                                 HistoricoPersonalModel::where('personal_id', $id)->delete();
-                                foreach (User::where('cedula', $objPersonal->cedula_empleado)->get() as $user)
-                                {
+                                foreach (User::where('cedula', $objPersonal->cedula_empleado)->get() as $user) {
                                     $id = $user->id;
                                     $user->delete();
                                     User::withTrashed()->find($id)->forceDelete();
                                 }
                             }
-                        }
-                        else
-                        {
+                        } else {
                             $user = User::where('cedula', $objPersonal->cedula_empleado)->withTrashed()->first();
                             $user->name = ucwords(strtolower($objPersonal->primer_nombre . " " . $objPersonal->primer_apellido));
                             $user->email = $request->useremail;
                             $user->deleted_at = null;
-                            if (isset($request->resetPasswordAsisOp) && $request->resetPasswordAsisOp == "on")
-                            {
+                            if (isset($request->resetPasswordAsisOp) && $request->resetPasswordAsisOp == "on") {
                                 $user->password = "directagroup";
                                 $user->password_updated_at = null;
                             }
@@ -1409,9 +1361,7 @@ class PersonalController extends Controller
                             //$user->detachAllPermissions();
                             $user->roles()->sync($request->roles);
                         }
-                    }
-                    else
-                    {
+                    } else {
                         $iduser = $objPersonal->user_id;
                         $objPersonal->RelationUser()->delete();
                         $objPersonal->user_id = null;
@@ -1420,11 +1370,9 @@ class PersonalController extends Controller
 
                         $user = User::where('cedula', $objPersonal->cedula_empleado)->withTrashed()->delete();
 
-                        if (User::where('cedula', $objPersonal->cedula_empleado)->exists())
-                        {
+                        if (User::where('cedula', $objPersonal->cedula_empleado)->exists()) {
                             HistoricoPersonalModel::where('personal_id', $id)->delete();
-                            foreach (User::where('cedula', $objPersonal->cedula_empleado)->get() as $user)
-                            {
+                            foreach (User::where('cedula', $objPersonal->cedula_empleado)->get() as $user) {
                                 $id = $user->id;
                                 $user->delete();
                                 User::withTrashed()->find($id)->forceDelete();
@@ -1433,25 +1381,21 @@ class PersonalController extends Controller
                     }
                     break;
             }
-
+            $casoVacaciones = null;
             //// Condicion para el Estatus de Vacaciones.
-            if ($request->status == 8)
-            {
+            if ($request->status == 8) {
 
                 ///registro nuevo
-                if ($objPersonal->vacaciones_init == null && $objPersonal->vacaciones_end == null)
-                {
+                if ($objPersonal->vacaciones_init == null && $objPersonal->vacaciones_end == null) {
                     $casoVacaciones = 0;
                 }
 
                 #tengo valores de vacaciones ya almacenados
-                if ($objPersonal->vacaciones_init != null && $objPersonal->vacaciones_end != null)
-                {
+                if ($objPersonal->vacaciones_init != null && $objPersonal->vacaciones_end != null) {
                     $casoVacaciones = 1;
                 }
 
-                switch ($casoVacaciones)
-                {
+                switch ($casoVacaciones) {
                     case 0:
                         $startDate  = Carbon::createFromFormat('d/m/Y', $request->vacaciones_init)->format('Y-m-d');
                         $enddate    = Carbon::createFromFormat('d/m/Y', $request->vacaciones_end)->format('Y-m-d');
@@ -1469,8 +1413,7 @@ class PersonalController extends Controller
                         );
                         ///recorremos los dias respectivos del rango de vacaciones
 
-                        foreach ($period as $key => $value)
-                        {
+                        foreach ($period as $key => $value) {
                             $date = $value->format('Y-m-d');
                             $dia = date('l', strtotime($date));
 
@@ -1498,14 +1441,12 @@ class PersonalController extends Controller
                         $startDate  = Carbon::createFromFormat('d/m/Y', $request->vacaciones_init)->format('Y-m-d');
                         $enddate    = Carbon::createFromFormat('d/m/Y', $request->vacaciones_end)->format('Y-m-d');
                         /// si las fechas recibidas son diferentes a las almacenadas
-                        if ($startDate != $objPersonal->vacaciones_init || $enddate != $objPersonal->vacaciones_end)
-                        {
+                        if ($startDate != $objPersonal->vacaciones_init || $enddate != $objPersonal->vacaciones_end) {
 
                             if (AsistenciaOperativaModel::where('personal_id', $objPersonal->id)
                                 ->where('prefijo', "VAC")
                                 ->whereBetween('created_at', array($objPersonal->vacaciones_init . ' 00:00:01', $objPersonal->vacaciones_end . ' 23:59:59'))->exists()
-                            )
-                            {
+                            ) {
 
                                 AsistenciaOperativaModel::where('personal_id', $objPersonal->id)->where('prefijo', "VAC")
                                     ->whereBetween('created_at', array($objPersonal->vacaciones_init . ' 00:00:01', $objPersonal->vacaciones_end . ' 23:59:59'))->delete();
@@ -1522,8 +1463,7 @@ class PersonalController extends Controller
                                 $objPersonal->vacaciones_init = $startDate;
                                 $objPersonal->vacaciones_end = $enddate;
 
-                                foreach ($period as $key => $value)
-                                {
+                                foreach ($period as $key => $value) {
                                     $date = $value->format('Y-m-d');
                                     $dia = date('l', strtotime($date));
 
@@ -1550,19 +1490,15 @@ class PersonalController extends Controller
                         }
                         break;
                 }
-            }
-            else
-            {
+            } else {
                 $objPersonal->vacaciones_init = null;
                 $objPersonal->vacaciones_end = null;
             }
 
             $this->GetDirtyHistorico($objPersonal, $historico);
 
-            if ($objPersonal->save())
-            {
-                switch ($rs)
-                {
+            if ($objPersonal->save()) {
+                switch ($rs) {
                     case true:
                         \Session::flash('success', 'El Expediente personal fue actualizado exitosamente y Eliminado de Autoservicios.');
                         break;
@@ -1573,14 +1509,10 @@ class PersonalController extends Controller
                 $objeto_personal = json_encode($objPersonal);
                 $this->activity("Expediente Web Actualizado " . $objPersonal->cedula_empleado, $objeto_personal);
                 return Redirect()->route('personal.index');
-            }
-            else
-            {
+            } else {
                 \Session::flash('error', "Ocurrio un error al actualizar");
             }
-        }
-        catch (\Exception $e)
-        {
+        } catch (\Exception $e) {
             \Session::flash('error', $e->getMessage() . ' ' . $e->getLine());
             return back();
         }
@@ -1613,8 +1545,7 @@ class PersonalController extends Controller
     {
         $obpersonal = PersonalModel::withTrashed()->find($id);
 
-        if ($obpersonal->image != null)
-        {
+        if ($obpersonal->image != null) {
             $this->deleteImg($obpersonal->image);
         }
 
@@ -1633,23 +1564,16 @@ class PersonalController extends Controller
     {
 
 
-        try
-        {
+        try {
             Excel::import(new PersonalImport, request()->file('archivo'));
 
             return back();
-        }
-        catch (\Maatwebsite\Excel\Validators\ValidationException $e)
-        { //retorno de las reglas de validacion
+        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) { //retorno de las reglas de validacion
             return back()->withErrors($e->failures());
-        }
-        catch (\App\Exceptions\ValidateAditionals $e)
-        { //catch de validaciones adicionales del archivo
+        } catch (\App\Exceptions\ValidateAditionals $e) { //catch de validaciones adicionales del archivo
             // Errores de tus validaciones personalizadas
             return redirect()->back()->withErrors($e->getErrors());
-        }
-        catch (\Exception $t)
-        { //errornes comunes
+        } catch (\Exception $t) { //errornes comunes
             $mensaje = str_replace("\n", 'and', $t->getMessage());
             \Session::flash('error', "Error: " . $mensaje !== null ? $mensaje : $t->getMessage());
             return redirect()->route('personal.upload.masive');
@@ -1665,23 +1589,16 @@ class PersonalController extends Controller
     public function UpdateMasive(Request $request)
     {
 
-        try
-        {
+        try {
             Excel::import(new UpdatePersonalImport, request()->file('archivo'));
 
             return back();
-        }
-        catch (\Maatwebsite\Excel\Validators\ValidationException $e)
-        { //retorno de las reglas de validacion
+        } catch (\Maatwebsite\Excel\Validators\ValidationException $e) { //retorno de las reglas de validacion
             return back()->withErrors($e->failures());
-        }
-        catch (\App\Exceptions\ValidateAditionals $e)
-        { //catch de validaciones adicionales del archivo
+        } catch (\App\Exceptions\ValidateAditionals $e) { //catch de validaciones adicionales del archivo
             // Errores de tus validaciones personalizadas
             return redirect()->back()->withErrors($e->getErrors());
-        }
-        catch (\Exception $t)
-        { //errornes comunes
+        } catch (\Exception $t) { //errornes comunes
             $mensaje = str_replace("\n", 'and', $t->getMessage());
             \Session::flash('error', "Error: " . $mensaje !== null ? $mensaje : $t->getMessage());
             return redirect()->route('personal.update.masive');
@@ -1698,284 +1615,203 @@ class PersonalController extends Controller
 
     public function historialView($id)
     {
+        $personal = HistoricoPersonalModel::findOrFail($id);
+        $decoded = $personal->valores_nuevos ? json_decode($personal->valores_nuevos) : null;
+        $cambios = is_object($decoded) ? $decoded : new \stdClass();
 
-        $personal = HistoricoPersonalModel::find($id);
-
+        // Catálogos base
+        $patologias = PatologiasModel::select('id', 'patologia')->where('active', 1)->get();
+        $parentescos = ParentescoModel::select('id', 'parentesco')->where('active', 1)->get();
+        $parentesco_array = $parentescos->pluck('parentesco', 'id')->toArray();
         $region = RegionModel::where('active', 1)->get();
-        $estados = EstadosModel::find($personal->estado_id == null ? 3 : $personal->estado_id);
-        $ciudad = CiudadesModel::find($personal->ciudad_id);
+        $cargo = CargoModel::select('id', 'nombre_cargo')->where('estatus_id', 1)->orderBy('nombre_cargo', 'asc')->get();
+        $libranza = LibranzasModel::select('id', 'cod_libranza', 'libranzas')->where('estatus_id', 1)->orderBy('id', 'asc')->get();
+        $nomina = NominaModel::select('id', 'nombre_nomina')->where('estatus_id', 1)->get();
+        $estatus = EstatusModel::select('id', 'estatus')->where('group_module', 'R')->get();
+        $area = AreatrabajoModel::select('id', 'nombre_campana')->where('estatus_id', 1)->get();
+        $cartera = CarteraModel::select('id', 'nombre_cartera')
+            ->where('area_trabajo_id', $personal->area_trabajo_id)
+            ->where('estatus_id', 1)
+            ->get();
+        $skill = $personal->skill_id
+            ? SkillModels::select('id', 'nombre_skill')->where('id', $personal->skill_id)->get()
+            : collect();
+        $zonas = ZonaTransporte::select('id', 'zonatransporte')->where('estatus_id', 1)->orderBy('zonatransporte', 'asc')->get();
+        $banco = BancosModels::select('id', 'bancos')->where('estatus_id', 1)->orderBy('bancos', 'asc')->get();
 
-        $supervisor1 = PersonalModel::select(DB::raw("concat(primer_nombre,' ',primer_apellido) as nombre"), "id")
-            ->where('id', $personal->jefe_inmediato)->first();
-
-        $supervisor2 = PersonalModel::select(DB::raw("concat(primer_nombre,' ',primer_apellido) as nombre"), "id")
-            ->where('id', $personal->jefe_inmediato_segundo)->first();
-
-        $cargo = CargoModel::Where('estatus_id', 1)->OrderBy('nombre_cargo', 'asc')->get();
-        $libranza = LibranzasModel::Where('estatus_id', 1)->OrderBy('id', 'asc')->get();
-
-        $acargo = CargoModel::where('nombre_cargo', 'like', 'Director%')
-            ->Orwhere('nombre_cargo', 'like', 'Gerente%')
-            ->Orwhere('nombre_cargo', 'like', 'Customer Technical Support Manager%')
-            ->Orwhere('nombre_cargo', 'like', '%Presidente%')->pluck('id');
-
-        $gerente = PersonalModel::select(DB::raw("concat(primer_nombre,' ',primer_apellido) as nombre"), "dir_personal.id")
-            ->whereIn('cargo_id', $acargo)
+        // Reutiliza $this->CargoGerentes cargado en el constructor
+        $gerente = PersonalModel::select(DB::raw("CONCAT(primer_nombre, ' ', primer_apellido) AS nombre"), 'dir_personal.id')
+            ->whereIn('cargo_id', $this->CargoGerentes)
             ->whereIn('dir_personal.estatus_id', [1, 7, 8, 9, 10, 27])
-            ->orderby('primer_nombre', 'ASC')->get();
+            ->orderBy('primer_nombre', 'ASC')
+            ->get();
 
-        $nomina = NominaModel::Where('estatus_id', 1)->get();
-        $estatus = EstatusModel::where('group_module', 'R')->get();
-        $area = AreatrabajoModel::Where('estatus_id', 1)->get();
-        $cartera = CarteraModel::where('area_trabajo_id', $personal->area_trabajo_id)->where('estatus_id', 1)->get();
-        $skill = SkillModels::where('id', $personal->skill_id)->get();
-        $zonas = ZonaTransporte::where('estatus_id', 1)->orderBy('zonatransporte', 'asc')->get();
-        $banco = BancosModels::where('estatus_id', 1)->orderby('bancos', 'ASC')->get();
+        // Una sola consulta para supervisores actuales y líderes/gerente modificados
+        $personalIds = array_values(array_unique(array_filter([
+            $personal->jefe_inmediato,
+            $personal->jefe_inmediato_segundo,
+            $cambios->gerente_area_id ?? null,
+            $cambios->jefe_inmediato ?? null,
+            $cambios->jefe_inmediato_segundo ?? null,
+        ])));
 
+        $personalRelacionado = !empty($personalIds)
+            ? PersonalModel::select('id', DB::raw("CONCAT(primer_nombre, ' ', primer_apellido) AS nombre"))
+                ->whereIn('id', $personalIds)
+                ->get()
+                ->keyBy('id')
+            : collect();
+
+        $supervisor1 = $personal->jefe_inmediato ? $personalRelacionado->get($personal->jefe_inmediato) : null;
+        $supervisor2 = $personal->jefe_inmediato_segundo ? $personalRelacionado->get($personal->jefe_inmediato_segundo) : null;
+
+        // Una sola consulta para estados (actual + cambio) y otra para ciudades (actual + cambio)
+        $estadoActualId = $personal->estado_id ?? 3;
+        $estadoIds = array_values(array_unique(array_filter([
+            $estadoActualId,
+            $cambios->estado_id ?? null,
+        ])));
+        $estadosMap = EstadosModel::whereIn('id', $estadoIds)->get()->keyBy('id');
+        $estados = $estadosMap->get($estadoActualId);
+
+        $ciudadIds = array_values(array_unique(array_filter([
+            $personal->ciudad_id,
+            $cambios->ciudad_id ?? null,
+        ])));
+        $ciudadesMap = !empty($ciudadIds)
+            ? CiudadesModel::whereIn('id', $ciudadIds)->get()->keyBy('id')
+            : collect();
+        $ciudad = $personal->ciudad_id ? $ciudadesMap->get($personal->ciudad_id) : null;
+
+        // Una sola consulta para lista negra
         $originblacklist = BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->first();
+        $listanegra = $originblacklist ? 'si' : 'no';
 
-        if (BlacklistModel::where('cedula_empleado', $personal->cedula_empleado)->exists())
-        {
-            $listanegra = "si";
-        }
-        else
-        {
-            $listanegra = "no";
-        }
+        // Patologías actuales y detección de cambios en switch / medicamento
+        $patologiasPersonal = json_decode($personal->patologias ?? '[]', true);
+        $patologiasPersonal = is_array($patologiasPersonal) ? $patologiasPersonal : [];
+        $patologiasCambios = $this->resolverCambiosPatologias($patologias, $patologiasPersonal, $cambios);
 
-        $cambios = json_decode($personal->valores_nuevos);
+        // Resolución de valores modificados (usa colecciones en memoria con fallback a BD si está inactivo)
+        $estadoNuevo = isset($cambios->estado_id) ? $estadosMap->get($cambios->estado_id) : null;
+        $region_lp = $estadoNuevo?->region_id
+            ? ($region->firstWhere('id', $estadoNuevo->region_id)?->nombre_region
+                ?? RegionModel::where('id', $estadoNuevo->region_id)->value('nombre_region'))
+            : null;
 
-        /// ubicacion del contenido de los valores almacenados con relacion a otras tablas.
-        if (isset($cambios->bancos_id))
-        {
-            $banco_new = BancosModels::select('bancos')->where('id', $cambios->bancos_id)->first();
-            $banco_lp = $banco_new->bancos;
-        }
-        else
-        {
+        $cambiosResueltos = [
+            'banco_lp'        => $this->resolverCampoHistorico($cambios, 'bancos_id', $banco, 'bancos', BancosModels::class),
+            'nomina_lp'       => $this->resolverCampoHistorico($cambios, 'nomina_id', $nomina, 'nombre_nomina', NominaModel::class),
+            'libranza_lp'     => $this->resolverCampoHistorico($cambios, 'libranza_id', $libranza, 'libranzas', LibranzasModel::class),
+            'cargo_lp'        => $this->resolverCampoHistorico($cambios, 'cargo_id', $cargo, 'nombre_cargo', CargoModel::class),
+            'area_lp'         => $this->resolverCampoHistorico($cambios, 'area_trabajo_id', $area, 'nombre_campana', AreatrabajoModel::class),
+            'cartera_lp'      => $this->resolverCampoHistorico($cambios, 'cartera_id', $cartera, 'nombre_cartera', CarteraModel::class),
+            'skill_lp'        => $this->resolverCampoHistorico($cambios, 'skill_id', $skill, 'nombre_skill', SkillModels::class),
+            'estatus_lp'      => $this->resolverCampoHistorico($cambios, 'estatus_id', $estatus, 'estatus', EstatusModel::class),
+            'zona_lp'         => $this->resolverCampoHistorico($cambios, 'zona_transporte_id', $zonas, 'zonatransporte', ZonaTransporte::class),
+            'sede_lp'         => $this->resolverCampoHistorico($cambios, 'sede_laboral', $this->sedes, 'real_name', SedeModel::class, 'nombre_sede'),
+            'gerente_lp'      => isset($cambios->gerente_area_id) ? $personalRelacionado->get($cambios->gerente_area_id)?->nombre : null,
+            'jefe_lp'         => isset($cambios->jefe_inmediato) ? $personalRelacionado->get($cambios->jefe_inmediato)?->nombre : null,
+            'jefe2_lp'        => isset($cambios->jefe_inmediato_segundo) ? $personalRelacionado->get($cambios->jefe_inmediato_segundo)?->nombre : null,
+            'estado_lp'       => $estadoNuevo?->nombre_estado,
+            'region_lp'       => $region_lp,
+            'ciudad_lp'       => isset($cambios->ciudad_id) ? $ciudadesMap->get($cambios->ciudad_id)?->ciudad : null,
+            'integral_lp'     => isset($cambios->todoticket_integral) ? ($cambios->todoticket_integral == '1' ? 'SI' : 'NO') : null,
+            'alimentacion_lp' => isset($cambios->todoticket_alimentacion) ? ($cambios->todoticket_alimentacion == '1' ? 'SI' : 'NO') : null,
+        ];
 
-            $banco_lp = null;
-        }
-        if (isset($cambios->nomina_id))
-        {
-            $nomina_new = NominaModel::select('nombre_nomina')->where('id', $cambios->nomina_id)->first();
-            $nomina_lp = $nomina_new->nombre_nomina;
-        }
-        else
-        {
+        return view('personal.personal.historialView', array_merge([
+            'blacklist'          => $listanegra,
+            'originblacklist'    => $originblacklist,
+            'personal'           => $personal,
+            'supervisor1'        => $supervisor1,
+            'supervisor2'        => $supervisor2,
+            'gerente'            => $gerente,
+            'academicos'         => $this->nacademicos,
+            'horariolab'         => $this->horariolab,
+            'sedes'              => $this->sedes,
+            'nomina'             => $nomina,
+            'cargo'              => $cargo,
+            'status'             => $estatus,
+            'libranza'           => $libranza,
+            'area'               => $area,
+            'cartera'            => $cartera,
+            'skill'              => $skill,
+            'zonatransporte'     => $zonas,
+            'banco'              => $banco,
+            'cambios'            => $cambios,
+            'estado'             => $estados,
+            'region'             => $region,
+            'ciudad'             => $ciudad,
+            'tipoContrato'       => $this->contractual,
+            'nacionalidades'     => $this->nacionalidades,
+            'especialidades'     => $this->especialidades,
+            'horariosTransporte' => $this->horarioTransportes,
+            'hijo'               => $this->hijo,
+            'jornadas'           => $this->jornadas,
+            'tiemposContrato'    => $this->tiemposContrato,
+            'patologias'          => $patologias,
+            'patologias_personal' => $patologiasPersonal,
+            'patologias_cambios'  => $patologiasCambios,
+            'parentescos'         => $parentescos,
+            'parentesco_array'    => $parentesco_array,
+        ], $cambiosResueltos));
+    }
 
-            $nomina_lp = null;
-        }
-        if (isset($cambios->libranza_id))
-        {
-            $libranza_new = LibranzasModel::select('libranzas')->where('id', $cambios->libranza_id)->first();
-            $libranza_lp = $libranza_new->libranzas;
-        }
-        else
-        {
-
-            $libranza_lp = null;
-        }
-        if (isset($cambios->cargo_id))
-        {
-            $cargo_new = CargoModel::select('nombre_cargo')->where('id', $cambios->cargo_id)->first();
-            $cargo_lp = $cargo_new->nombre_cargo;
-        }
-        else
-        {
-            $cargo_lp = null;
-        }
-        if (isset($cambios->gerente_area_id))
-        {
-            $gerente_new = PersonalModel::select(DB::raw("concat(primer_nombre,' ',primer_apellido) as nombre"), "dir_personal.id")->where('id', $cambios->gerente_area_id)->first();
-            $gerente_lp = $gerente_new->nombre;
-        }
-        else
-        {
-            $gerente_lp = null;
-        }
-        if (isset($cambios->jefe_inmediato))
-        {
-            $jefe_new = PersonalModel::select(DB::raw("concat(primer_nombre,' ',primer_apellido) as nombre"), "dir_personal.id")->where('id', $cambios->jefe_inmediato)->first();
-            $jefe_lp = $jefe_new->nombre;
-        }
-        else
-        {
-            $jefe_lp = null;
-        }
-        if (isset($cambios->jefe_inmediato_segundo))
-        {
-            $jefe2_new = PersonalModel::select(DB::raw("concat(primer_nombre,' ',primer_apellido) as nombre"), "dir_personal.id")->where('id', $cambios->jefe_inmediato_segundo)->first();
-            $jefe2_lp = $jefe2_new->nombre;
-        }
-        else
-        {
-            $jefe2_lp = null;
-        }
-        if (isset($cambios->area_trabajo_id))
-        {
-            $area_new = AreatrabajoModel::select('nombre_campana')->where('id', $cambios->area_trabajo_id)->first();
-            $area_lp = $area_new->nombre_campana;
-        }
-        else
-        {
-
-            $area_lp = null;
-        }
-        if (isset($cambios->cartera_id))
-        {
-
-            $cartera_new = CarteraModel::select('nombre_cartera')->where('id', $cambios->cartera_id)->first();
-
-            $cartera_lp = $cartera_new->nombre_cartera;
-        }
-        else
-        {
-
-            $cartera_lp = null;
-        }
-        if (isset($cambios->skill_id))
-        {
-
-            $skill_new = SkillModels::select('nombre_skill')->where('id', $cambios->skill_id)->first();
-
-            $skill_lp = $skill_new->nombre_skill;
-        }
-        else
-        {
-            $skill_lp = null;
-        }
-        if (isset($cambios->estatus_id))
-        {
-
-            $estatus_new = EstatusModel::select('estatus')->where('id', $cambios->estatus_id)->first();
-
-            $estatus_lp = $estatus_new->estatus;
-        }
-        else
-        {
-
-            $estatus_lp = null;
-        }
-        if (isset($cambios->zona_transporte_id))
-        {
-
-            $zonas_new = ZonaTransporte::select('zonatransporte')->where('id', $cambios->zona_transporte_id)->first();
-
-            $zona_lp = $zonas_new->zonatransporte;
-        }
-        else
-        {
-
-            $zona_lp = null;
-        }
-        if (isset($cambios->estado_id))
-        {
-            $estado_new = EstadosModel::where('id', $cambios->estado_id)->first();
-            $estado_lp = $estado_new->nombre_estado;
-            $region_lp = RegionModel::find($estado_new->region_id)->nombre_region;
-            $ciudad_lp = isset($cambios->ciudad_id) ? CiudadesModel::find($cambios->ciudad_id)->ciudad : [];
-        }
-        else
-        {
-            $estado_lp = null;
-            $region_lp = null;
-            $ciudad_lp = null;
-        }
-        if (isset($cambios->todoticket_integral))
-        {
-            $integral_lp = $cambios->todoticket_integral  == "1" ? "SI" : "NO";
-        }
-        else
-        {
-            $integral_lp = null;
-        }
-        if (isset($cambios->todoticket_alimentacion))
-        {
-            $alimentacion_lp = $cambios->todoticket_alimentacion  == "1" ? "SI" : "NO";
-        }
-        else
-        {
-            $alimentacion_lp = null;
+    private function resolverCambiosPatologias($patologias, array $patologiasPersonal, object $cambios): array
+    {
+        if (!isset($cambios->patologias)) {
+            return [];
         }
 
-        if (isset($cambios->vacaciones_init))
-        {
-            $integral_lp = $cambios->vacaciones_init  == "1" ? "SI" : "NO";
-        }
-        else
-        {
-            $integral_lp = null;
-        }
-        if (isset($cambios->todoticket_integral))
-        {
-            $integral_lp = $cambios->todoticket_integral  == "1" ? "SI" : "NO";
-        }
-        else
-        {
-            $integral_lp = null;
+        $patologiasNuevas = is_string($cambios->patologias)
+            ? json_decode($cambios->patologias, true)
+            : (is_object($cambios->patologias) ? json_decode(json_encode($cambios->patologias), true) : $cambios->patologias);
+        $patologiasNuevas = is_array($patologiasNuevas) ? $patologiasNuevas : [];
+
+        $cambiosPatologias = [];
+
+        foreach ($patologias as $patologia) {
+            $patologiaId = $patologia->id;
+            $antesActiva = array_key_exists($patologiaId, $patologiasPersonal);
+            $ahoraActiva = array_key_exists($patologiaId, $patologiasNuevas);
+            $medAntes = $antesActiva ? ($patologiasPersonal[$patologiaId]['medicamento'] ?? '') : null;
+            $medAhora = $ahoraActiva ? ($patologiasNuevas[$patologiaId]['medicamento'] ?? '') : null;
+
+            $cambioSwitch = $antesActiva !== $ahoraActiva;
+            $cambioMedicamento = $medAntes !== $medAhora;
+
+            if ($cambioSwitch || $cambioMedicamento) {
+                $cambiosPatologias[$patologiaId] = [
+                    'switch_cambio'      => $cambioSwitch,
+                    'switch_nuevo'       => $ahoraActiva ? 'SI' : 'NO',
+                    'medicamento_cambio' => $cambioMedicamento,
+                    'medicamento_nuevo'  => $ahoraActiva
+                        ? ($medAhora !== '' ? $medAhora : 'Sin observaciones')
+                        : 'N/A (Desactivado)',
+                ];
+            }
         }
 
-        if (isset($cambios->sede_laboral))
-        {
-            $sedenew = SedeModel::select('real_name')->where('nombre_sede', $cambios->sede_laboral)->first();
-            $sedelp = $sedenew->real_name;
-        }
-        else
-        {
-            $sedelp = null;
+        return $cambiosPatologias;
+    }
+
+    private function resolverCampoHistorico(
+        object $cambios,
+        string $campo,
+        $coleccion,
+        string $columnaMostrar,
+        string $modelo,
+        string $columnaClave = 'id'
+    ) {
+        if (!isset($cambios->{$campo})) {
+            return null;
         }
 
-        return view('personal.personal.historialView')
-            ->with([
-                "blacklist" => $listanegra,
-                "originblacklist" => $originblacklist,
-                "personal" => $personal,
-                "supervisor1" => $supervisor1,
-                "supervisor2" => $supervisor2,
-                "gerente" => $gerente,
-                "academicos" => $this->nacademicos,
-                "horariolab" => $this->horariolab,
-                "sedes" => $this->sedes,
-                "nomina" => $nomina,
-                "cargo" => $cargo,
-                "status" => $estatus,
-                "libranza" => $libranza,
-                "area" => $area,
-                "cartera" => $cartera,
-                "skill" => $skill,
-                "zonatransporte" => $zonas,
-                "banco" => $banco,
-                "cambios" => $cambios,
-                "estado" => $estados,
-                "region" => $region,
-                "ciudad" => $ciudad,
-                "integral_lp" => $integral_lp,
-                "alimentacion_lp" => $alimentacion_lp,
-                "region_lp" => $region_lp,
-                "estado_lp" => $estado_lp,
-                "ciudad_lp" => $ciudad_lp,
-                "banco_lp" => $banco_lp,
-                "nomina_lp" => $nomina_lp,
-                "libranza_lp" => $libranza_lp,
-                "cargo_lp" => $cargo_lp,
-                "gerente_lp" => $gerente_lp,
-                "jefe_lp" => $jefe_lp,
-                "jefe2_lp" => $jefe2_lp,
-                "area_lp" => $area_lp,
-                "cartera_lp" => $cartera_lp,
-                "skill_lp" => $skill_lp,
-                "estatus_lp" => $estatus_lp,
-                "zona_lp" => $zona_lp,
-                "sede_lp" => $sedelp,
-                "tipoContrato" => $this->contractual,
-                "nacionalidades" => $this->nacionalidades,
-                "especialidades" => $this->especialidades,
-                "horariosTransporte" => $this->horarioTransportes,
-                "hijo" => $this->hijo,
-                "jornadas" => $this->jornadas,
-                "tiemposContrato" => $this->tiemposContrato
-            ])->render();
+        $valor = $cambios->{$campo};
+
+        return $coleccion->firstWhere($columnaClave, $valor)?->{$columnaMostrar}
+            ?? $modelo::where($columnaClave, $valor)->value($columnaMostrar);
     }
 
     public function IndexReplicasExpedientes()
@@ -1985,17 +1821,15 @@ class PersonalController extends Controller
 
     public function ShowReplicasExpedientes(Request $request)
     {
-        try
-        {
+        try {
+            $data = [];
             $fecha = Carbon::createFromFormat('m/Y', $request->fecha);
             $año = $fecha->copy()->format('Y');
             $mes = $fecha->copy()->format('m');
 
             $directories = Storage::disk('replicalp')->files($año . '/' . $mes . '/');
-            if (!empty($directories))
-            {
-                foreach ($directories as $files)
-                {
+            if (!empty($directories)) {
+                foreach ($directories as $files) {
                     ///sacamos la ruta del nombre del archivo
                     /// 0 año 1 dia 2 nombre archivo
                     $ident = explode('/', $files);
@@ -2010,14 +1844,10 @@ class PersonalController extends Controller
                     $data[] = $row;
                 }
                 return json_encode($data);
-            }
-            else
-            {
+            } else {
                 return json_encode([]);
             }
-        }
-        catch (\Exception $e)
-        {
+        } catch (\Exception $e) {
             return json_encode($e->getMessage());
         }
     }

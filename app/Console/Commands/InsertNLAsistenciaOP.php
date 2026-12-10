@@ -66,7 +66,7 @@ class InsertNLAsistenciaOP extends Command {
     public function handle() {
         try{
             $this->InsertNLAsistenciaDiaria();
-        
+
             $this->InsertFIAsistenciaDiaria();
             Log::info("[ProcessAsistenciaExpedientesJob] Tarea Finalizada Exitosamente ");
             return true;
@@ -77,23 +77,23 @@ class InsertNLAsistenciaOP extends Command {
                 'trace' => $e->getTraceAsString(),
             ]);
             $this->error($e->getMessage());
-            return false;     
+            return false;
         }
     }
 
     public function InsertNLAsistenciaDiaria(){
-        
+
         $fecha = Carbon::now()->format('Y-m-d h:i:s');
         $dia = date('l', strtotime($fecha));
         $diaencurso = trans('semanas.' . $dia);
         $libranza = LibranzasModel::where('libranzas', 'like', '%' . $diaencurso . '%')->pluck('id');
-        
-        ///Barrida de NL de ejecutivos para en general               
-        $ob1 = PersonalModel::wherenotIn('cartera_id', $this->excluidas)                      
+
+        ///Barrida de NL de ejecutivos para en general
+        $ob1 = PersonalModel::wherenotIn('cartera_id', $this->excluidas)
                 ->whereIn('cargo_id', $this->ejecutivo[0])
-                ->whereIn('libranza_id', $libranza)                
+                ->whereIn('libranza_id', $libranza)
                 ->where('estatus_id', 1)->get();
-        
+
         foreach ($ob1 as $personal) {
             if (!AsistenciaOperativaModel::where('personal_id', $personal->id)->where('created_at', $fecha)->where('prefijo', "NL")->exists()) {
                 $sistencia = new AsistenciaOperativaModel();
@@ -141,7 +141,7 @@ class InsertNLAsistenciaOP extends Command {
             }
         }
 
-        
+
         ///Barrida de NL de coordinadores y seniors
         $ob3 = PersonalModel::wherenotIn('cartera_id', $this->excluidas)
                         ->whereIn('cargo_id', $this->coordinador[0])
@@ -169,10 +169,10 @@ class InsertNLAsistenciaOP extends Command {
 
         PersonalModel::whereDate('vacaciones_end','<',$fecha)->where('estatus_id',8)
         ->update(['estatus_id'=>1,
-        "vacaciones_init"=>null, 
+        "vacaciones_init"=>null,
         "vacaciones_end"=>null]);
 
-        $this->line('CORRIDA DE NL EN ASISTENCIA OPERATIVA PROCESADA'); 
+        $this->line('CORRIDA DE NL EN ASISTENCIA OPERATIVA PROCESADA');
         return true;
     }
 
@@ -182,23 +182,25 @@ class InsertNLAsistenciaOP extends Command {
         $dia = date('l', strtotime($fecha));
         $diaencurso = trans('semanas.' . $dia);
 
+        ////extraemos todo el personal que que no cuente con libranza rotativa
         $personalregistrado = PersonalModel::whereDate('fecha_ingreso', '<=', $fecha->copy()->format('Y-m-d'))
-        ->where('estatus_id', 1)->pluck('id');        
-        
-        /// validamos si ya existe una asistencia en el dia del personal asignado.
+         ->wherenotIn('libranza_id', [24])->where('estatus_id', 1)->pluck('id');
+
+        /// validamos si ya existe una asistencia en el dia  de todo el personal.
         $registrados = AsistenciaOperativaModel::whereIn('personal_id', $personalregistrado)
             ->where('created_at','like',$fecha->copy()->format('Y-m-d').' %')->pluck('personal_id');
-        
-        $faltan = $personalregistrado->diff($registrados);       
-        
+
+        $faltan = $personalregistrado->diff($registrados);
+
         ///extraemos todos los expedientes del personal que quedaron sin asistencia EJECUTIVOS
         $sql = PersonalModel::whereDate('fecha_ingreso', '<=', $fecha->copy()->format('Y-m-d'))
         ->whereIn('id', $faltan)
         ->where('estatus_id', 1)
         ->whereIn('cargo_id', $this->ejecutivo[0])
         ->whereNotIn('sede_laboral', ["HomeOffice"])
+        ->wherenotIn('libranza_id', [24])
         ->orderby('primer_nombre', 'ASC')->get();
-   
+
         foreach ($sql as $personal) {
             if (!AsistenciaOperativaModel::where('personal_id', $personal->id)->where('created_at', $fecha)->where('prefijo', "FI")->exists()) {
                 $sistencia = new AsistenciaOperativaModel();
@@ -218,8 +220,8 @@ class InsertNLAsistenciaOP extends Command {
                 $sistencia->save();
             }
         }
-   
-        $this->line('CORRIDA DE FI EN ASISTENCIA OPERATIVA PROCESADA'); 
+
+        $this->line('CORRIDA DE FI EN ASISTENCIA OPERATIVA PROCESADA');
         return true;
     }
 }
