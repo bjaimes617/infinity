@@ -1562,20 +1562,17 @@ class PersonalController extends Controller
 
     public function StoreUploadMasive(Request $request)
     {
-
-
         try {
-            Excel::import(new PersonalImport, request()->file('archivo'));
-
-            return back();
+            Excel::import(new PersonalImport, $request->file('archivo'));
+            return redirect()->route('personal.upload.masive');
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) { //retorno de las reglas de validacion
-            return back()->withErrors($e->failures());
+            return redirect()->route('personal.upload.masive')->withErrors($e->failures());
         } catch (\App\Exceptions\ValidateAditionals $e) { //catch de validaciones adicionales del archivo
             // Errores de tus validaciones personalizadas
-            return redirect()->back()->withErrors($e->getErrors());
-        } catch (\Exception $t) { //errornes comunes
-            $mensaje = str_replace("\n", 'and', $t->getMessage());
-            \Session::flash('error', "Error: " . $mensaje !== null ? $mensaje : $t->getMessage());
+            return redirect()->route('personal.upload.masive')->withErrors($e->getErrors());
+        } catch (\Throwable $t) { //errores comunes y fatales
+            $mensaje = str_replace(["\r\n", "\r", "\n"], ' ', $t->getMessage());
+            \Session::flash('error', 'Error: ' . ($mensaje !== '' ? $mensaje : $t->getMessage()));
             return redirect()->route('personal.upload.masive');
         }
     }
@@ -1588,19 +1585,18 @@ class PersonalController extends Controller
 
     public function UpdateMasive(Request $request)
     {
-
         try {
-            Excel::import(new UpdatePersonalImport, request()->file('archivo'));
+            Excel::import(new UpdatePersonalImport, $request->file('archivo'));
 
-            return back();
+            return redirect()->route('personal.update.masive');
         } catch (\Maatwebsite\Excel\Validators\ValidationException $e) { //retorno de las reglas de validacion
-            return back()->withErrors($e->failures());
+            return redirect()->route('personal.update.masive')->withErrors($e->failures());
         } catch (\App\Exceptions\ValidateAditionals $e) { //catch de validaciones adicionales del archivo
             // Errores de tus validaciones personalizadas
-            return redirect()->back()->withErrors($e->getErrors());
-        } catch (\Exception $t) { //errornes comunes
-            $mensaje = str_replace("\n", 'and', $t->getMessage());
-            \Session::flash('error', "Error: " . $mensaje !== null ? $mensaje : $t->getMessage());
+            return redirect()->route('personal.update.masive')->withErrors($e->getErrors());
+        } catch (\Throwable $t) { //errores comunes y fatales
+            $mensaje = str_replace(["\r\n", "\r", "\n"], ' ', $t->getMessage());
+            \Session::flash('error', 'Error: ' . ($mensaje !== '' ? $mensaje : $t->getMessage()));
             return redirect()->route('personal.update.masive');
         }
     }

@@ -774,8 +774,10 @@ $(".patologia_switch").on("switchChange.bootstrapSwitch", function (e, state) {
     id = $(this).data('id');
     if ($(this).bootstrapSwitch("state") === true) {
         $('#medicamento' + id).attr('disabled', false);
+        $('#medicamento' + id).attr('required', 'required');
     } else {
         $('#medicamento' + id).attr('disabled', true);
+        $('#medicamento' + id).removeAttr('required');
         $('#medicamento' + id).val('');
     }
 });

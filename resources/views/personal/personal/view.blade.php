@@ -751,7 +751,6 @@
                                                                             <input type="text" class="form-control"
                                                                                 name="medicamento{{ $patologia->id }}"
                                                                                 id="medicamento{{ $patologia->id }}"
-                                                                                required
                                                                                 @if (array_key_exists($patologia->id, $patologias_personal)) value="{{ $patologias_personal[$patologia->id]['medicamento'] }}"
                                                                                         @else
                                                                                         disabled

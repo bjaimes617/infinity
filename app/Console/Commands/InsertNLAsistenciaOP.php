@@ -182,9 +182,9 @@ class InsertNLAsistenciaOP extends Command {
         $dia = date('l', strtotime($fecha));
         $diaencurso = trans('semanas.' . $dia);
 
-        ////extraemos todo el personal que que no cuente con libranza rotativa
+        ////extraemos todo el personal que que no cuente con libranza rotativa  ->wherenotIn('libranza_id', [24])
         $personalregistrado = PersonalModel::whereDate('fecha_ingreso', '<=', $fecha->copy()->format('Y-m-d'))
-         ->wherenotIn('libranza_id', [24])->where('estatus_id', 1)->pluck('id');
+        ->where('estatus_id', 1)->pluck('id');
 
         /// validamos si ya existe una asistencia en el dia  de todo el personal.
         $registrados = AsistenciaOperativaModel::whereIn('personal_id', $personalregistrado)
@@ -198,7 +198,6 @@ class InsertNLAsistenciaOP extends Command {
         ->where('estatus_id', 1)
         ->whereIn('cargo_id', $this->ejecutivo[0])
         ->whereNotIn('sede_laboral', ["HomeOffice"])
-        ->wherenotIn('libranza_id', [24])
         ->orderby('primer_nombre', 'ASC')->get();
 
         foreach ($sql as $personal) {

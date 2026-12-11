@@ -19,73 +19,88 @@ function main() {
 
 @if(Session('success'))
 <script>
-    var Toastr = main();
     $(function () {
-    Toastr.fire({        
-    icon: 'success',
-            title: "&nbsp;{{ Session::get('success')}}",
+        var Toastr = main();
+        Toastr.fire({
+            icon: 'success',
+            title: "&nbsp;" + $('<div>').text(@json(Session::get('success'))).html(),
+        });
     });
-    });</script>
+</script>
 @endif
 @if(Session('error'))
 <script>
-    var Toastr = main();
-    Toastr.fire({
-    icon: 'error',
-            title: "&nbsp; {{Session::get('error')}}",
-    });</script>
+    $(function () {
+        var Toastr = main();
+        Toastr.fire({
+            icon: 'error',
+            title: "&nbsp; " + $('<div>').text(@json(Session::get('error'))).html(),
+        });
+    });
+</script>
 @endif
 @if(Session('info'))
 <script>
-    var Toastr = main();
-    Toastr.fire({
-    icon: 'info',
-            title: "&nbsp; {{Session::get('info')}}",
-    });</script>
+    $(function () {
+        var Toastr = main();
+        Toastr.fire({
+            icon: 'info',
+            title: "&nbsp; " + $('<div>').text(@json(Session::get('info'))).html(),
+        });
+    });
+</script>
 @endif
 @if(Session('warning'))
 <script>
-    var Toastr = main();
-    Toastr.fire({
-    icon: 'warning',
-            title: "&nbsp; {{Session::get('warning')}}",
-    });</script>
+    $(function () {
+        var Toastr = main();
+        Toastr.fire({
+            icon: 'warning',
+            title: "&nbsp; " + $('<div>').text(@json(Session::get('warning'))).html(),
+        });
+    });
+</script>
 @endif
 @if(Session('question'))
 <script>
-    var Toastr = main();
-    Toastr.fire({
-    icon: 'question',
-            title: "&nbsp; {{Session::get('question')}}",
-    });</script>
+    $(function () {
+        var Toastr = main();
+        Toastr.fire({
+            icon: 'question',
+            title: "&nbsp; " + $('<div>').text(@json(Session::get('question'))).html(),
+        });
+    });
+</script>
 @endif
 
 @if(Session('errorimports'))
 <script>
-    var msg = "";
-    @foreach(Session::get('errorimports') as $error)
-            msg += "&nbsp; {!!$error!!} <br />"
-            @endforeach
-            console.log(msg);
-    var Toastr = main();
-    Toastr.fire({
-    icon: 'error',
+    $(function () {
+        var importErrors = @json(array_values((array) Session::get('errorimports')));
+        var msg = importErrors.map(function (error) {
+            return "&nbsp; " + $('<div>').text(String(error)).html() + " <br />";
+        }).join("");
+        var Toastr = main();
+        Toastr.fire({
+            icon: 'error',
             title: msg,
-    });</script>
+        });
+    });
+</script>
 @endif
 
 @if(count($errors) > 0)
 <script>
-    var msg = "";
-    @foreach($errors->all() as $error)
-            msg += "&nbsp; {!!$error!!} <br />"
-            @endforeach
-
-
-            var Toastr = main();
-    Toastr.fire({
-    icon: 'error',
+    $(function () {
+        var validationErrors = @json($errors->all());
+        var msg = validationErrors.map(function (error) {
+            return "&nbsp; " + $('<div>').text(String(error)).html() + " <br />";
+        }).join("");
+        var Toastr = main();
+        Toastr.fire({
+            icon: 'error',
             title: msg,
+        });
     });
 </script>
 @endif

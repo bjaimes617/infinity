@@ -784,13 +784,12 @@
                                                                                     para
                                                                                     {{ ucfirst(strtolower($patologia->patologia)) }}
                                                                                     <span
-                                                                                        style="color:red">*</span></label>
+                                                                                        style="color:red"></span></label>
                                                                                 <div class="input-group ">
                                                                                     <input type="text"
                                                                                         class="form-control"
                                                                                         name="medicamento{{ $patologia->id }}"
                                                                                         id="medicamento{{ $patologia->id }}"
-                                                                                        required
                                                                                         @if (array_key_exists($patologia->id, $patologias_personal)) value="{{ $patologias_personal[$patologia->id]['medicamento'] }}"
                                                                                         @else
                                                                                         disabled
